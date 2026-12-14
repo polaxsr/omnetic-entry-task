@@ -33,6 +33,20 @@ state="$root/.claude/.state"
 mkdir -p "$state"
 printf '%s\n' "${file#"$root"/}" >>"$state/edited-$session"
 
+cd "$root" || exit 0
+
+# PHP: apply code style inside the api container (the host may have no PHP).
+case "$file" in
+  "$root"/backend/*.php)
+    if [ -z "$(docker compose ps --status running --quiet api 2>/dev/null)" ]; then
+      echo "post-edit hook: the api container is not running, so PHP CS Fixer was skipped. Run 'docker compose up -d'." >&2
+      exit 1
+    fi
+    docker compose exec -T api vendor/bin/php-cs-fixer fix --quiet "${file#"$root"/backend/}" >/dev/null 2>&1
+    exit 0
+    ;;
+esac
+
 bin="$root/node_modules/.bin"
 if [ ! -x "$bin/prettier" ]; then
   echo "post-edit hook: node_modules is missing, so formatting and lint were skipped. Run 'npm ci'." >&2

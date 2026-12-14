@@ -1,4 +1,45 @@
-# AGENTS.md
+# AGENTS.md (backend)
+
+Rules for the Symfony API in `backend/`. The root `AGENTS.md` applies too; this file adds what
+is specific to the backend. The sections from "Installing packages" on come from the Symfony 8.2
+skeleton and are kept, with "Running the app" adapted to Docker.
+
+## Project rules
+
+### Layout
+
+- `src/Controller/`: thin HTTP layer. One invokable class per endpoint, `#[Route]` on the class.
+  Map input with `#[MapRequestPayload]` / `#[MapQueryString]`, call a service, return JSON.
+- `src/Dto/`: readonly request and response objects with Validator constraints.
+- `src/Entity/`, `src/Repository/`: Doctrine mapping with attributes.
+- `src/Service/`: domain logic (for example task key generation). No HTTP types here.
+- `src/Security/`: voters and auth handlers.
+- `src/EventSubscriber/`: cross-cutting HTTP behaviour (for example the JSON error format).
+- `src/Migrations/`: generated with `make:migration`, reviewed, never edited after merge.
+
+### Conventions
+
+- `declare(strict_types=1)`, `final` classes, `readonly` where possible, constructor injection.
+- Every query for user data is scoped to the current user inside the repository method. A
+  missing or foreign resource is a 404, never a 403, so ids of other users are not revealed.
+- Doctrine is a Data Mapper: entities do not save themselves. Change entities, then let the
+  service flush inside a transaction when it needs one.
+- The API contract is the OpenAPI schema: a change to a request or response shape updates the
+  schema in the same commit.
+
+### Quality gates
+
+Run inside the `api` container (`docker compose up -d` first):
+
+```sh
+docker compose exec -T api composer check   # cs + stan + test; same as `npm run backend:check`
+docker compose exec -T api composer cs:fix   # apply code style
+```
+
+- `cs`: PHP CS Fixer, dry run. `stan`: PHPStan at level max with the Symfony and Doctrine
+  extensions. `test`: creates and migrates the `zentask_test` database, then runs PHPUnit.
+- Fix PHPStan errors by narrowing types in code. Do not add a baseline or `@phpstan-ignore`
+  without asking.
 
 This is a Symfony application. `composer.json` gives the versions of Symfony and
 PHP. `symfony.lock` lists the recipes that ran. Check both before you assume
@@ -33,20 +74,19 @@ Messenger, Scheduler, RateLimiter, Workflow... Usually there is one, and
 
 ## Running the app
 
-- If `compose.yaml` runs services (database, mailer...), run commands through
-  the Symfony CLI: `symfony console ...`, `symfony php bin/phpunit`. The CLI
-  exposes the env vars of the running containers, and `bin/console` alone
-  doesn't see them. `symfony serve -d` starts a web server.
+- The app runs in Docker, not with the Symfony CLI. `docker compose up -d` from the repository
+  root starts it at http://localhost:8080. Run commands in the container:
+  `docker compose exec -T api php bin/console ...`, `docker compose exec -T api composer ...`.
 - There's no need to clear the cache in dev: the kernel rebuilds what changed.
-- When something fails, read `var/log/dev.log` and the profiler (`/_profiler`
-  lists the last requests) before changing code.
+- When something fails, read `var/log/dev.log` and `docker compose logs api` before changing
+  code.
 - Makers (`bin/console make:*`) ask for missing arguments, and a
   non-interactive shell then waits forever. Pass all the arguments, with
   `--no-interaction`.
 
 ## Tests
 
-`symfony/test-pack` provides PHPUnit: run `php bin/phpunit`. Extend
+`symfony/test-pack` provides PHPUnit: run `composer test` in the container. Extend
 `WebTestCase` to test HTTP requests and `KernelTestCase` to test services. These
 helpers replace a lot of setup code:
 

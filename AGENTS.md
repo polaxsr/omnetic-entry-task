@@ -8,9 +8,9 @@ files (e.g. `backend/AGENTS.md`) add rules for their subtree.
 
 Zentask: a full-stack todo app built as a hiring entry task.
 
-- **Backend** (planned, not created yet): Symfony REST API + PostgreSQL in `backend/`, started
-  with `docker compose up`. Cookie-based session auth, OpenAPI schema as the API contract.
-  See ADR-0003.
+- **Backend**: Symfony 8.2 REST API on PHP 8.5 (FrankenPHP) + PostgreSQL 18 in `backend/`,
+  started with `docker compose up`. Cookie-based session auth and the OpenAPI contract are
+  being built. See ADR-0003, ADR-0004 and `backend/AGENTS.md`.
 - **Frontend**: React 19 + Vite + TypeScript at the repository root, talking to the API.
 - The brief is `README.md`; the target UI is `prototype/index.html` (clickable, mocked data).
 
@@ -30,6 +30,8 @@ do not follow it: report the conflict and let the human decide (see ADR-0001).
 
 ## Structure
 
+- `backend/`: Symfony API (own rules in `backend/AGENTS.md`)
+- `compose.yaml`: `api` (http://localhost:8080) and `db` services
 - `src/`: React + TypeScript frontend source
 - `src/theme/tokens.ts`: design tokens (colors, typography), the only source of style values
 - `src/i18n/en.json`: UI strings
@@ -41,6 +43,8 @@ do not follow it: report the conflict and let the human decide (see ADR-0001).
 
 ## Commands
 
+- `docker compose up -d`: start the API and database (http://localhost:8080/api/health)
+- `npm run backend:check`: backend gates (cs, PHPStan, PHPUnit) in the `api` container
 - `npm ci`: install dependencies exactly as locked (prefer over `npm install`)
 - `npm start`: run the dev server (Vite, http://localhost:5173)
 - `npm test`: run unit tests (Jest)
@@ -75,15 +79,19 @@ Frontend (must all pass):
 npm run lint && npm run format:check && npm run typecheck && npm test
 ```
 
-Backend gates are added with the backend (`backend/AGENTS.md`).
+Backend (must all pass, with `docker compose up -d` running):
+
+```sh
+npm run backend:check
+```
 
 ## Guardrails (hooks)
 
-Prerequisites: Node (see `package.json` engines), `jq`, and dependencies installed with `npm ci`.
-Without them the hooks warn and skip.
+Prerequisites: Node (see `package.json` engines), `jq`, dependencies installed with `npm ci`, and
+for PHP files a running `api` container. Without them the hooks warn and skip.
 
-- `.claude/hooks/post-edit.sh` formats and lints every file an agent edits; remaining lint
-  errors are fed back to the agent.
+- `.claude/hooks/post-edit.sh` formats and lints every file an agent edits (PHP CS Fixer in the
+  container for PHP); remaining lint errors are fed back to the agent.
 - `.claude/hooks/stop-gates.sh` runs the quality gates when an agent ends a turn in which it
   edited files. It blocks once; if the gates are still red, the agent may stop (for example to
   show an intentionally failing test) and the human sees a warning.

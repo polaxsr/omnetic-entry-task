@@ -55,6 +55,17 @@ if grep -Eq '^(src/|@types/|[^/]+\.(ts|tsx|js|jsx|cjs|mjs|json)$)' "$marker"; th
   run_gate "test" npm test --silent
 fi
 
+# Backend code or config (not docs): cs, stan and test inside the api container.
+if grep -Eq '^backend/(.*\.(php|ya?ml|neon|json|lock|xml)|\.env.*)$' "$marker"; then
+  if [ -z "$(docker compose ps --status running --quiet api 2>/dev/null)" ]; then
+    failures+=$'\n## backend gates not run\nThe api container is not running. Start it with `docker compose up -d`.\n'
+  else
+    for gate in cs stan test; do
+      run_gate "backend $gate" docker compose exec -T api composer "$gate" --no-ansi
+    done
+  fi
+fi
+
 if [ -z "$failures" ]; then
   rm -f "$marker"
   exit 0
