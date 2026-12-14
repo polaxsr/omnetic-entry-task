@@ -1,0 +1,35 @@
+# Local development setup only (ADR-0004): debug mode, committed dev secrets, no TLS.
+services:
+  api:
+    build: ./backend
+    # Run as the host user so files written into ./backend (vendor/, var/, generated code) stay
+    # editable on Linux. Export UID and GID if yours are not 1000; Docker Desktop maps any uid.
+    user: '${UID:-1000}:${GID:-1000}'
+    restart: unless-stopped
+    ports:
+      # Loopback only: the app runs in debug mode and must not be reachable from the network.
+      - '127.0.0.1:8080:8080'
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: zentask
+      POSTGRES_USER: zentask
+      POSTGRES_PASSWORD: zentask
+    healthcheck:
+      # Over TCP: during first initialisation the server listens on the unix socket only.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'zentask', '-d', 'zentask']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    volumes:
+      # PostgreSQL 18 images keep data in a versioned subdirectory of /var/lib/postgresql.
+      - db-data:/var/lib/postgresql
+
+volumes:
+  db-data:

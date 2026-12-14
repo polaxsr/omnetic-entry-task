@@ -14,7 +14,8 @@ The author has production experience with Laravel and Nette, not with Symfony.
 
 ## Decision
 
-- **Symfony 8** (full framework) on PHP 8.4, in `backend/`.
+- **Symfony 8** (full framework) on PHP 8.5, in `backend/` (amended: 8.4 → 8.5, the current
+  stable release, before any code depended on it).
 - **PostgreSQL** through Doctrine ORM, with Doctrine Migrations applied on container start.
 - **Session-based auth** with Symfony Security (`json_login`), session cookie `HttpOnly` and
   `SameSite=Lax`, plus CSRF protection for state-changing requests.

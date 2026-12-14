@@ -15,7 +15,8 @@
     "eslint": "eslint --cache --fix -c ./.eslintrc.json .",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "lint": "eslint -c ./.eslintrc.json .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "backend:check": "docker compose exec -T api composer check"
   },
   "dependencies": {
     "i18next": "^25.6.0",
