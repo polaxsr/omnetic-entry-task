@@ -14,7 +14,12 @@ minutes, with nothing installed but Docker. The app needs a PHP runtime and an H
   Caddy web server, one container, the runtime used by the official `symfony-docker` template.
 - Development setup: the source is bind-mounted; the entrypoint runs `composer install` when
   `vendor/` is missing or older than `composer.lock`, then the Doctrine migrations.
-- `compose.yaml` starts the API only after PostgreSQL's healthcheck passes.
+- `compose.yaml` starts the API only after PostgreSQL's healthcheck passes (over TCP), and the
+  entrypoint also waits until the database accepts connections before migrating.
+- The container runs as the host user, not root, so files it writes into the bind mount stay
+  editable on Linux. FrankenPHP therefore listens on the unprivileged port 8080.
+- **Development only.** The app runs with `APP_ENV=dev`, debug on and the committed dev
+  `APP_SECRET`. The port is published on `127.0.0.1` only; this setup must not be exposed.
 - PHP tooling (Composer, PHP CS Fixer, PHPStan, PHPUnit) runs inside the container, so a
   reviewer needs no local PHP.
 

@@ -78,15 +78,16 @@ Messenger, Scheduler, RateLimiter, Workflow... Usually there is one, and
   root starts it at http://localhost:8080. Run commands in the container:
   `docker compose exec -T api php bin/console ...`, `docker compose exec -T api composer ...`.
 - There's no need to clear the cache in dev: the kernel rebuilds what changed.
-- When something fails, read `var/log/dev.log` and `docker compose logs api` before changing
-  code.
+- When something fails, read `docker compose logs api` before changing code (Monolog is not
+  installed, so logs go to stderr).
 - Makers (`bin/console make:*`) ask for missing arguments, and a
   non-interactive shell then waits forever. Pass all the arguments, with
   `--no-interaction`.
 
 ## Tests
 
-`symfony/test-pack` provides PHPUnit: run `composer test` in the container. Extend
+PHPUnit and BrowserKit are installed: run `composer test` in the container. Some helpers
+below need packages that are not installed yet (Messenger, HttpClient recording). Extend
 `WebTestCase` to test HTTP requests and `KernelTestCase` to test services. These
 helpers replace a lot of setup code:
 

@@ -88,7 +88,9 @@ npm run backend:check
 ## Guardrails (hooks)
 
 Prerequisites: Node (see `package.json` engines), `jq`, dependencies installed with `npm ci`, and
-for PHP files a running `api` container. Without them the hooks warn and skip.
+for PHP files a running `api` container. Without `jq` or `node_modules` the hooks warn and skip.
+Without the container, the post-edit hook skips PHP formatting with a warning, and the Stop hook
+blocks once, asking to start the container.
 
 - `.claude/hooks/post-edit.sh` formats and lints every file an agent edits (PHP CS Fixer in the
   container for PHP); remaining lint errors are fed back to the agent.
