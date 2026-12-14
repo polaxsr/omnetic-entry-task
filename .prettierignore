@@ -47,3 +47,6 @@ Thumbs.db
 .eslintcache
 /.eslintcache
 prototype
+
+# PHP backend has its own tooling (see backend/AGENTS.md)
+backend
