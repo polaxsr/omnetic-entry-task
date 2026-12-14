@@ -17,7 +17,16 @@
         "symfony/runtime": "8.2.*",
         "symfony/yaml": "8.2.*"
     },
-    "require-dev": {},
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-doctrine": "^2.1",
+        "phpstan/phpstan-symfony": "^2.1",
+        "phpunit/phpunit": "^13.5",
+        "symfony/browser-kit": "8.2.*",
+        "symfony/css-selector": "8.2.*",
+        "symfony/maker-bundle": "^1.68"
+    },
     "config": {
         "allow-plugins": {
             "php-http/discovery": true,
@@ -62,6 +71,22 @@
         ],
         "post-update-cmd": [
             "@auto-scripts"
+        ],
+        "cs": "php-cs-fixer fix --dry-run --diff",
+        "cs:fix": "php-cs-fixer fix",
+        "stan": [
+            "@php bin/console cache:warmup --env=dev --quiet",
+            "phpstan analyse --no-progress --memory-limit=512M"
+        ],
+        "test": [
+            "@php bin/console doctrine:database:create --if-not-exists --env=test --quiet",
+            "@php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration --quiet",
+            "phpunit"
+        ],
+        "check": [
+            "@cs",
+            "@stan",
+            "@test"
         ]
     },
     "conflict": {
@@ -73,5 +98,12 @@
             "require": "8.2.*",
             "docker": false
         }
+    },
+    "scripts-descriptions": {
+        "cs": "Check code style (PHP CS Fixer, dry run)",
+        "cs:fix": "Fix code style",
+        "stan": "Static analysis (PHPStan, level max)",
+        "test": "Prepare the test database and run PHPUnit",
+        "check": "All backend quality gates: cs, stan, test"
     }
 }
