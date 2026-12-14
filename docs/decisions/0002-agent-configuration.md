@@ -1,0 +1,41 @@
+# 0002. Agent configuration lives in the repository
+
+- **Status**: Accepted
+- **Date**: 2026-12-14
+
+## Context
+
+This project is built with AI coding agents. Agents start every session cold; their output is
+only as good as the context and the feedback they get. Rules kept in someone's head, or in one
+tool's private settings, do not reach the next session, the next tool or the next teammate.
+
+## Decision
+
+The agent setup is versioned with the code:
+
+- **`AGENTS.md`** is the single source of rules, readable by any agent (Claude Code, Codex,
+  Cursor). `CLAUDE.md` only imports it and adds Claude-specific notes. Subtrees with their own
+  stack (`backend/`) get a nested `AGENTS.md`.
+- **Hooks** (`.claude/settings.json`, `.claude/hooks/`) are deterministic feedback loops:
+  format and lint every edited file, and run the quality gates before an agent may finish a
+  turn. Rules that must never be broken are enforced by tools, not by prompts.
+- **A `reviewer` subagent** (`.claude/agents/reviewer.md`) reviews each branch with a fresh,
+  read-only context: the author does not review its own work.
+- **MCP servers** (`.mcp.json`): context7 for current library docs instead of model memory,
+  Playwright for checking the UI in a real browser.
+- **Skills** are added only when a workflow has been done by hand at least once and is about to
+  repeat, so each one encodes real experience rather than guesses.
+- **Lessons learned**: when an agent makes a mistake, the fix includes a rule in `AGENTS.md`,
+  so the same mistake is less likely next time.
+
+## Alternatives considered
+
+- **Prompting ad hoc, no shared config**: fastest to start, but nothing accumulates and results
+  depend on whoever wrote the prompt.
+- **Tool-specific config only** (`CLAUDE.md` with all rules): locks the rules to one tool.
+
+## Consequences
+
+- Any contributor, human or agent, gets the same rules and the same gates.
+- The setup is reviewable in PRs like any other code.
+- It costs upkeep: rules must be pruned when they stop being true, or agents follow stale ones.
