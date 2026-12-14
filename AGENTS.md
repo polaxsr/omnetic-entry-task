@@ -8,8 +8,9 @@ files (e.g. `backend/AGENTS.md`) add rules for their subtree.
 
 Zentask: a full-stack todo app built as a hiring entry task.
 
-- **Backend**: Symfony REST API + PostgreSQL in `backend/`, started with `docker compose up`.
-  Cookie-based session auth, OpenAPI schema as the API contract.
+- **Backend** (planned, not created yet): Symfony REST API + PostgreSQL in `backend/`, started
+  with `docker compose up`. Cookie-based session auth, OpenAPI schema as the API contract.
+  See ADR-0003.
 - **Frontend**: React 19 + Vite + TypeScript at the repository root, talking to the API.
 - The brief is `README.md`; the target UI is `prototype/index.html` (clickable, mocked data).
 
@@ -56,9 +57,9 @@ do not follow it: report the conflict and let the human decide (see ADR-0001).
 2. **Plan first.** For anything beyond a trivial change, write a short plan: steps, files,
    and the test that proves each step. Wait for human approval before writing code.
 3. **Small steps, tests first.** For logic, write the failing test, then the code.
-4. **Look up, don't guess.** For any third-party API (Symfony, Doctrine, React, Redux Toolkit,
-   Vite, Jest, Playwright, …) fetch current docs via the context7 MCP server. Check the
-   installed version in `package.json` / `composer.json` first.
+4. **Look up, don't guess.** For any third-party API, fetch current docs via the context7 MCP
+   server. Check the installed version in `package.json` / `composer.json` first. A library
+   mentioned in a plan or ADR is not installed until a PR adds it: never add it on your own.
 5. **Done means green.** Run the quality gates and show their output. Never claim something
    works without having run it.
 6. **Independent review.** Before a PR, run the `reviewer` subagent on the branch diff and
@@ -76,6 +77,20 @@ npm run lint && npm run format:check && npm run typecheck && npm test
 
 Backend gates are added with the backend (`backend/AGENTS.md`).
 
+## Guardrails (hooks)
+
+Prerequisites: Node (see `package.json` engines), `jq`, and dependencies installed with `npm ci`.
+Without them the hooks warn and skip.
+
+- `.claude/hooks/post-edit.sh` formats and lints every file an agent edits; remaining lint
+  errors are fed back to the agent.
+- `.claude/hooks/stop-gates.sh` runs the quality gates when an agent ends a turn in which it
+  edited files. It blocks once; if the gates are still red, the agent may stop (for example to
+  show an intentionally failing test) and the human sees a warning.
+- Limits: files changed through Bash are not recorded by the hooks, and permission rules in
+  `.claude/settings.json` match command prefixes. They prevent accidents, they are not a
+  security boundary. The rules in this file still apply.
+
 ## Conventions
 
 - **English** for everything in the repository: code, comments, docs, commits, PRs.
@@ -90,7 +105,8 @@ Stop and ask the human before you:
 
 - add, remove or upgrade a dependency;
 - change tooling config (eslint, prettier, tsconfig, jest, vite, docker);
-- delete files or rewrite git history (no force-push, no pushing to `main`);
+- push anything (every `git push` needs confirmation), delete files or rewrite git history
+  (no force-push, no pushing to `main`);
 - edit `prototype/` or the assignment text;
 - read or write secrets (`.env.local`, credentials). Never commit them.
 

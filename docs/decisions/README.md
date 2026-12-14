@@ -11,3 +11,4 @@ it costs. Written for reviewers, future contributors and AI agents (see `AGENTS.
 | -------------------------------------- | ------------------------------------------- | -------- |
 | [0001](0001-styling-and-components.md) | Styling: own components, no UI kit          | Accepted |
 | [0002](0002-agent-configuration.md)    | Agent configuration lives in the repository | Accepted |
+| [0003](0003-backend-stack.md)          | Backend: Symfony and PostgreSQL             | Accepted |

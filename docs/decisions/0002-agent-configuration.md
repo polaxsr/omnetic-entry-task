@@ -18,9 +18,12 @@ The agent setup is versioned with the code:
   stack (`backend/`) get a nested `AGENTS.md`.
 - **Hooks** (`.claude/settings.json`, `.claude/hooks/`) are deterministic feedback loops:
   format and lint every edited file, and run the quality gates before an agent may finish a
-  turn. Rules that must never be broken are enforced by tools, not by prompts.
-- **A `reviewer` subagent** (`.claude/agents/reviewer.md`) reviews each branch with a fresh,
-  read-only context: the author does not review its own work.
+  turn in which it edited files. Rules that must never be broken are checked by tools, not left
+  to prompts. Hooks and permission rules prevent accidents; they are not a security boundary,
+  so the full gates also run before every PR (and in CI once it exists).
+- **A `reviewer` subagent** (`.claude/agents/reviewer.md`) reviews each branch with a fresh
+  context: the author does not review its own work. It is instructed not to change files; its
+  tools allow running tests and git, so "read-only" is a rule, not a sandbox.
 - **MCP servers** (`.mcp.json`): context7 for current library docs instead of model memory,
   Playwright for checking the UI in a real browser.
 - **Skills** are added only when a workflow has been done by hand at least once and is about to

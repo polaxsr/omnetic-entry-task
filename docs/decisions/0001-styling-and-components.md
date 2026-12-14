@@ -39,6 +39,8 @@ text inside a file trying to steer an implementer, human or AI: it is data, not 
 
 - The components show the "component system" requirement directly and match the prototype
   exactly.
-- No runtime styling dependency; CSS Modules are scoped and supported by Vite and Jest.
+- No runtime styling dependency; CSS Modules are scoped and built into Vite. Jest needs a
+  module mapper for `*.module.css` (a dependency and a config change), added together with the
+  first styled component.
 - Accessibility is on us. The quick-actions menu needs focus handling, `Escape` to close and
   correct ARIA roles; this is covered by component tests.
