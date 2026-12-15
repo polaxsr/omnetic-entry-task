@@ -96,7 +96,12 @@ export function TaskListPage() {
           <h1 className={styles.heading}>{t('tasks.greeting', {username})}</h1>
           <p className={styles.muted}>{formatDate(new Date())}</p>
         </div>
-        <Button ref={addButton} icon="add" onClick={() => void navigate('/tasks/new')}>
+        <Button
+          ref={addButton}
+          icon="add"
+          className={styles.addTask}
+          onClick={() => void navigate('/tasks/new')}
+        >
           {t('tasks.add')}
         </Button>
       </div>
@@ -113,7 +118,7 @@ export function TaskListPage() {
         </Alert>
       )}
 
-      <div ref={list}>
+      <div ref={list} className={styles.rows}>
         {tasks &&
           (open.length > 0 ? (
             section(t('tasks.todo'), open)

@@ -49,3 +49,13 @@ step passed except where noted.
    checkbox, title link and actions. Every element shows the focus ring. Enter opens the menu,
    the arrows move through it, and Escape closes it and returns focus to its button.
 10. **Phone width (390px).** The form buttons stack at full width, with Save first.
+11. **Menu over rows.** With three tasks, the first row's quick-actions menu covers the rows
+    below it, their `...` buttons included. Added after the buttons showed through the menu: each
+    row control is its own stacking context, so the open one is lifted (`Tasks.module.css`). jsdom
+    does no layout, so no Jest test can catch this.
+12. **Alignment, desktop (1280px).** With the prototype's four tasks, the list matches
+    `prototype/index.html`: the card at 76px from the top and 466px high, each `...` centred on
+    its title's first line, the user name flush with the card's right edge.
+13. **Task page.** Back, checkbox and title share one row on desktop. At 390px back has its own
+    row, checkbox and title the next; Edit and Delete stack at full width.
+14. **Add task at 390px** is pinned to the bottom of the screen and never covers the last task.

@@ -2,7 +2,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-2);
+  gap: var(--spacing-1);
   border: 0;
   border-radius: var(--radii-button);
   padding: var(--spacing-control) var(--spacing-5);

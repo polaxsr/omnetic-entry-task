@@ -48,8 +48,20 @@
   display: inline-flex;
 }
 
+/* Each control is its own stacking context, so an open menu would sit under the next row's
+   controls. Lift the control that holds it to the menu's layer. */
+.control:has([aria-expanded='true']) {
+  z-index: var(--z-index-menu);
+}
+
 .item > .control:first-child {
   margin-top: calc(var(--spacing-1) / 2);
+}
+
+/* The quick-actions button is centred on the title's first line, and its size does not make the
+   row taller than its text. */
+.item > .control:last-child {
+  margin: calc((var(--font-sizes-text-small) * var(--line-height) - var(--sizes-control)) / 2) 0;
 }
 
 .link {
@@ -104,11 +116,43 @@
   overflow: hidden;
 }
 
-.formHead {
+/* Task and form pages: back (and completion) beside the title, centred on its first line; the
+   key follows the title and wraps with it. */
+.pageHead {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--spacing-3);
   margin-bottom: var(--spacing-6);
+}
+
+.pageHead > :first-child {
+  margin-top: calc((var(--font-sizes-heading-3) * var(--line-height) - var(--sizes-control)) / 2);
+}
+
+.titleRow {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.detailCheck {
+  display: inline-flex;
+  margin-top: calc((var(--font-sizes-heading-3) * var(--line-height) - var(--sizes-checkbox)) / 2);
+}
+
+.pageTitle {
+  flex: 1;
+  min-width: 0;
+}
+
+.pageTitle .heading {
+  display: inline;
+}
+
+.done .heading {
+  color: var(--colors-text-tertiary);
 }
 
 .full {
@@ -132,19 +176,52 @@
   margin-top: var(--spacing-2);
 }
 
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  padding: 0 var(--spacing-2);
-  font-size: var(--font-sizes-text-small);
-  font-weight: var(--font-weights-text-alternative);
-  cursor: pointer;
-}
-
 /* 480px: breakpoints.mobile in tokens.ts. */
 @media (max-width: 480px) {
   .formActions {
     flex-direction: column-reverse;
+  }
+
+  /* Back gets a row of its own; completion and title share the next one. */
+  .pageHead {
+    flex-direction: column;
+    gap: var(--spacing-4);
+  }
+
+  .pageHead > :first-child {
+    margin-top: 0;
+  }
+
+  .titleRow,
+  .pageTitle {
+    width: 100%;
+  }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Add task moves to the bottom of the screen, within reach of the thumb. */
+  .addTask {
+    position: fixed;
+    right: var(--spacing-4);
+    bottom: var(--spacing-4);
+    left: var(--spacing-4);
+    z-index: var(--z-index-bottom-bar);
+    box-shadow: var(--shadows-menu);
+  }
+
+  /* A row that scrolls into view on focus stops above the pinned button, not under it. */
+  :global(html):has(.addTask) {
+    scroll-padding-bottom: calc(
+      2 * var(--spacing-4) + 2 * var(--spacing-control) + var(--font-sizes-text-small) *
+        var(--line-height)
+    );
+  }
+
+  /* Room under the last task, so the pinned button never covers it. */
+  .rows {
+    padding-bottom: var(--spacing-6);
   }
 }

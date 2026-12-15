@@ -93,15 +93,17 @@ function TaskForm({task}: {task?: Task}) {
   return (
     <Card>
       <PageTitle page={task ? t('page.editTask') : t('page.newTask')} />
-      <div className={styles.formHead}>
+      <div className={styles.pageHead}>
         <IconButton
           icon="backwards"
           shape="round"
           label={t('task.back')}
           onClick={() => void navigate('/')}
         />
-        <h1 className={styles.heading}>{heading}</h1>
-        {task && <span className={styles.key}>{task.key}</span>}
+        <div className={styles.pageTitle}>
+          <h1 className={styles.heading}>{heading}</h1>
+          {task && <span className={styles.key}>{task.key}</span>}
+        </div>
       </div>
       <form noValidate onSubmit={(event) => void onSubmit(event)}>
         {formMessage && <Alert>{formMessage}</Alert>}

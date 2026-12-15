@@ -40,17 +40,28 @@ export function TaskDetailPage() {
   }
 
   return (
-    <Card>
+    <Card className={task.completed ? styles.done : undefined}>
       <PageTitle page={task.title} />
-      <div className={styles.formHead}>
+      <div className={styles.pageHead}>
         <IconButton
           icon="backwards"
           shape="round"
           label={t('task.back')}
           onClick={() => void navigate('/')}
         />
-        <h1 className={styles.heading}>{task.title}</h1>
-        <span className={styles.key}>{task.key}</span>
+        <div className={styles.titleRow}>
+          <span className={styles.detailCheck}>
+            <Checkbox
+              checked={task.completed}
+              onChange={(completed) => void actions.setCompleted(task.key, completed)}
+              label={t(task.completed ? 'task.markIncomplete' : 'task.markCompleted')}
+            />
+          </span>
+          <div className={styles.pageTitle}>
+            <h1 className={styles.heading}>{task.title}</h1>
+            <span className={styles.key}>{task.key}</span>
+          </div>
+        </div>
       </div>
       {actions.error && <Alert>{actions.error}</Alert>}
       <p className={styles.full}>
@@ -64,16 +75,6 @@ export function TaskDetailPage() {
         <Button icon="forward" onClick={() => void navigate(`/tasks/${task.key}/edit`)}>
           {t('task.edit')}
         </Button>
-        <label className={styles.toggle}>
-          <Checkbox
-            checked={task.completed}
-            onChange={(completed) => void actions.setCompleted(task.key, completed)}
-            label={t(task.completed ? 'task.markIncomplete' : 'task.markCompleted')}
-          />
-          <span aria-hidden="true">
-            {t(task.completed ? 'task.markIncomplete' : 'task.markCompleted')}
-          </span>
-        </label>
         <Button
           variant="danger"
           busy={actions.deleting}

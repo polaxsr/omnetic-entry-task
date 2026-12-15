@@ -21,6 +21,9 @@
 
 .custom {
   padding: var(--spacing-1) var(--spacing-2);
+  /* The padding is a hover area only: it must not make the top bar taller or pull the name in
+     from the card's edge. */
+  margin: calc(-1 * var(--spacing-1)) calc(-1 * var(--spacing-2));
 }
 
 .dots:hover,
@@ -45,6 +48,12 @@
   border-radius: var(--radii-menu);
   background: var(--colors-fill-white);
   box-shadow: var(--shadows-menu);
+}
+
+/* The account trigger's negative margin makes the root shorter than the trigger; keep the same
+   gap below it as below the row buttons. */
+.custom + .menu {
+  top: calc(100% + 2 * var(--spacing-1));
 }
 
 .item {
