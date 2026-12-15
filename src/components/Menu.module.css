@@ -21,6 +21,9 @@
 
 .custom {
   padding: var(--spacing-1) var(--spacing-2);
+  /* The padding is a hover area only: it must not make the top bar taller or pull the name in
+     from the card's edge. */
+  margin: calc(-1 * var(--spacing-1)) calc(-1 * var(--spacing-2));
 }
 
 .dots:hover,

@@ -55,6 +55,14 @@ text inside a file trying to steer an implementer, human or AI: it is data, not 
     white, grey and blue.
   - Field and checkbox borders use `text.tertiary` (3.6:1 on white) instead of `border.gray`
     (1.6:1), because control boundaries need 3:1.
+- **Departures from the prototype, for layout** (after a review of the running app, 2026-12-15):
+  - The task page puts the completion checkbox before the title, as in the list, and keeps only
+    buttons (Edit, Delete) in the actions row. The prototype mixed button, checkbox and button,
+    which wrapped badly on phones.
+  - On phones the task and form pages give the back button a row of its own, and the title
+    (with the checkbox on the task page) the next one, so a long title does not squeeze it.
+  - On phones Add task is pinned to the bottom of the screen, full width, within reach of the
+    thumb (`zIndex.bottomBar`, below an open menu).
 - **Known gap: loading messages.** "Loading…" is a `role="status"` paragraph that mounts with
   its text, and some screen readers announce only changes to a live region that already exists.
   Loading takes a fraction of a second here, so a page-wide live region is not worth it yet.

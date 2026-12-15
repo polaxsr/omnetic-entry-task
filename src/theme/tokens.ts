@@ -102,6 +102,8 @@ export const opacity = {
 } as const;
 
 export const zIndex = {
+  /** The Add task button pinned to the bottom of the screen on phones. */
+  bottomBar: 4,
   menu: 5,
 } as const;
 
