@@ -1,30 +1,51 @@
 # yaml-language-server: $schema=../schema.json
+# Session-based auth for the JSON API (ADR-0003, ADR-0005). The checks that must run before the
+# firewall (415, CSRF, logout by POST only) live in App\Security\ApiRequestGuard.
 security:
-    # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
-    # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
     providers:
-        users_in_memory: { memory: null }
+        app_users:
+            # UserRepository::loadUserByIdentifier() looks usernames up case-insensitively.
+            entity:
+                class: App\Entity\User
 
     firewalls:
         dev:
-            # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
-        main:
+        api:
+            pattern: ^/api/
             lazy: true
-            provider: users_in_memory
+            provider: app_users
             user_checker_on_refresh: true
+            entry_point: App\Security\ApiEntryPoint
+            json_login:
+                check_path: /api/auth/login
+                username_path: username
+                password_path: password
+                # No success_handler: App\Security\LoginResponseSubscriber builds the response
+                # after Symfony has rotated the session and cleared the old CSRF tokens.
+                failure_handler: App\Security\LoginFailureHandler
+            login_throttling:
+                # 5 failures per username and client IP, 25 per IP, in 5 minutes.
+                max_attempts: 5
+                interval: '5 minutes'
+            logout:
+                path: /api/auth/logout
 
-            # Activate different ways to authenticate:
-            # https://symfony.com/doc/current/security.html#the-firewall
-
-            # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
-
-    # Note: Only the *first* matching rule is applied
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        - { path: ^/api/(health|docs|openapi\.yaml)$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/(login|register)$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/, roles: ROLE_USER }
+
+when@test:
+    security:
+        password_hashers:
+            # The lowest cost: tests hash a password in almost every case.
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10
