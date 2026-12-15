@@ -1,0 +1,8 @@
+# Redocly CLI config for `npm run api:lint`. recommended-strict turns every warning into an error.
+extends:
+  - recommended-strict
+rules:
+  # A private hiring task: no license to declare.
+  info-license: off
+  # The second server is the local backend started by `docker compose up`, on purpose.
+  no-server-example.com: off
