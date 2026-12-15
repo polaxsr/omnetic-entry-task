@@ -47,8 +47,7 @@ In short:
 
 - **Auth.** Cookie session: `POST /api/auth/register`, `POST /api/auth/login`,
   `POST /api/auth/logout`, `GET /api/auth/me`. The session cookie is `HttpOnly` and
-  `SameSite=Lax`. Every request that changes state needs the session's CSRF token (returned by
-  register, login and `me`) in an `X-CSRF-Token` header. Nothing goes to `localStorage`: the
+  `SameSite=Lax`. Every state-changing request except login and register needs the session's CSRF token (returned by register, login and `me`) in an `X-CSRF-Token` header. Login and register accept only `application/json` bodies (415 otherwise), which is their CSRF defence (ADR-0005). Nothing goes to `localStorage`: the
   frontend keeps the CSRF token in memory.
 - **Tasks.** `GET`/`POST /api/tasks`, `GET`/`PATCH`/`DELETE /api/tasks/{key}`. Complete and
   incomplete are a `PATCH` of `completed`. Another user's task answers 404, never 403, so keys
@@ -57,8 +56,7 @@ In short:
   (ADR-0005).
 - **Task keys.** `ZEN00001`, `ZEN00002`, … per user, sequential, never reused. The prefix and
   the digit count are `TASK_KEY_PREFIX` and `TASK_KEY_DIGITS` in `backend/.env`. The next number
-  is a counter on the user row, locked in the transaction that creates the task. There are no
-  database sequences or triggers (ADR-0006).
+  is a counter on the user row, locked in the transaction that creates the task. The key comes from no database sequence, identity column or trigger. The tables' surrogate `id` columns are ordinary identity columns and play no part in the key (ADR-0006).
 
 ## Checks
 
@@ -120,8 +118,7 @@ request at a time.
   workflow (plan, approval, tests first, review), what to ask before doing, and "Lessons
   learned", where each agent mistake becomes a rule. `CLAUDE.md` only imports it.
   `backend/AGENTS.md` adds the backend rules.
-- **Hooks** in `.claude/settings.json` format and lint every edited file, and run the quality
-  gates before an agent may end its turn.
+- **Hooks** in `.claude/settings.json` format and lint every edited file, and run the quality gates when an agent ends a turn in which it edited files, blocking it once if they fail.
 - **A `reviewer` subagent** (`.claude/agents/reviewer.md`) reviewed every branch with fresh
   context before its pull request. Each finding was fixed or rejected with a reason in the PR.
 - **MCP servers** (`.mcp.json`): context7 for current library docs, and a browser for the
