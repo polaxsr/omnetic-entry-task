@@ -97,7 +97,7 @@ for name in "${cases[@]}"; do
   printf '%-26s %-6s %s\n' "$name" "$status" "$detail" | tee -a "$results/summary.txt"
 
   # Claude Code keeps a project folder per working directory; this one belongs to the clone.
-  rm -rf "$HOME/.claude/projects/$(printf '%s' "$repo" | sed 's#[/.]#-#g')"
+  rm -rf "$HOME/.claude/projects/$(printf '%s' "$repo" | sed 's#[^A-Za-z0-9]#-#g')"
   cleanup
   work=''
 done
