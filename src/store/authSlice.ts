@@ -14,22 +14,35 @@ export interface AuthState {
    * returning to the page they were on, which may belong to the next user's keys (ADR-0006).
    */
   loggedOut: boolean;
+  /**
+   * The session ended under a logged-in user without Log out (it expired, or another tab logged
+   * out). The login page says so, instead of appearing for no visible reason.
+   */
+  sessionEnded: boolean;
 }
 
-const initialState: AuthState = {status: 'unknown', user: null, csrfToken: null, loggedOut: false};
+const initialState: AuthState = {
+  status: 'unknown',
+  user: null,
+  csrfToken: null,
+  loggedOut: false,
+  sessionEnded: false,
+};
 
 const loggedIn = (_state: AuthState, {payload}: PayloadAction<Session>): AuthState => ({
   status: 'authenticated',
   user: payload.user,
   csrfToken: payload.csrfToken,
   loggedOut: false,
+  sessionEnded: false,
 });
 
-const anonymous = (loggedOut: boolean): AuthState => ({
+const anonymous = (loggedOut: boolean, sessionEnded = false): AuthState => ({
   status: 'anonymous',
   user: null,
   csrfToken: null,
   loggedOut,
+  sessionEnded,
 });
 
 export const authSlice = createSlice({
@@ -40,7 +53,10 @@ export const authSlice = createSlice({
     builder
       // A session that ends without Log out keeps the way back to the page the user was on.
       .addCase(sessionExpired, (state) =>
-        anonymous(state.status !== 'authenticated' && state.loggedOut)
+        anonymous(
+          state.status !== 'authenticated' && state.loggedOut,
+          state.status === 'authenticated' || state.sessionEnded
+        )
       )
       .addCase(sessionRefreshed, loggedIn)
       // Login rotates the session and its token: always keep the newest one.
