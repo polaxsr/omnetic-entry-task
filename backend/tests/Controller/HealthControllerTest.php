@@ -4,21 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\ApiTestCase;
 
-final class HealthControllerTest extends WebTestCase
+final class HealthControllerTest extends ApiTestCase
 {
     public function testReportsOkWhenTheDatabaseIsReachable(): void
     {
-        $client = static::createClient();
+        $response = $this->request('GET', '/api/health');
 
-        $client->request('GET', '/api/health');
-
-        self::assertResponseIsSuccessful();
-        self::assertResponseHeaderSame('Content-Type', 'application/json');
-        self::assertJsonStringEqualsJsonString(
-            '{"status": "ok", "database": "ok"}',
-            (string) $client->getResponse()->getContent(),
-        );
+        $this->assertStatus(200, $response);
+        self::assertSame(['status' => 'ok', 'database' => 'ok'], $this->json($response));
+        $this->assertMatchesContract('GET', '/api/health');
     }
 }

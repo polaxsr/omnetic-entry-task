@@ -9,11 +9,16 @@ skeleton and are kept, with "Running the app" adapted to Docker.
 ### Layout
 
 - `src/Controller/`: thin HTTP layer. One invokable class per endpoint, `#[Route]` on the class.
-  Map input with `#[MapRequestPayload]` / `#[MapQueryString]`, call a service, return JSON.
+  Map input with `#[MapRequestPayload(acceptFormat: 'json')]` / `#[MapQueryString]`, call a
+  service, return JSON.
 - `src/Dto/`: readonly request and response objects with Validator constraints.
 - `src/Entity/`, `src/Repository/`: Doctrine mapping with attributes.
 - `src/Service/`: domain logic (for example task key generation). No HTTP types here.
-- `src/Security/`: voters and auth handlers.
+- `src/Security/`: voters and auth handlers. `ApiRequestGuard` runs before the firewall and
+  enforces JSON bodies (415), the CSRF header (401/403) and logout by POST (ADR-0005); do not
+  move these checks into controllers.
+- `src/Http/`: HTTP helpers shared by controllers and subscribers, such as `Problem`, the only
+  way to build an error response.
 - `src/EventSubscriber/`: cross-cutting HTTP behaviour (for example the JSON error format).
 - `src/Migrations/`: generated with `make:migration`, reviewed, never edited after merge.
 
@@ -26,6 +31,11 @@ skeleton and are kept, with "Running the app" adapted to Docker.
   service flush inside a transaction when it needs one.
 - The API contract is `docs/api/openapi.yaml` (conventions in ADR-0005): a change to a request
   or response shape updates the schema in the same commit, and `npm run api:lint` stays green.
+- HTTP tests extend `tests/ApiTestCase.php` and call `assertMatchesContract()` for every
+  documented status they produce, so code and contract cannot drift apart. Each test runs in a
+  transaction that is rolled back (DAMA), and the rate limiter state is reset.
+- A test that guards a security rule must be able to fail: break the rule on purpose once and
+  watch the test go red before trusting it.
 
 ### Quality gates
 
@@ -120,7 +130,8 @@ the team:
 - Write a comment only for what the code can't say, such as a reason, a
   reference to a spec or a non-obvious constraint. Don't narrate the code.
 - Don't set an option to its default value. `config/reference.php` shows the
-  defaults.
+  defaults. Exception: a security setting an ADR relies on (session cookie flags, login
+  throttling) is written out with a comment, so a changed default cannot weaken it silently.
 - Fix a bug by writing a test that reproduces it first.
 - Keep the diff to what the task needs: no unrelated renames, reformatting or
   refactoring.

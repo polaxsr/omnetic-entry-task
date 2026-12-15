@@ -50,10 +50,12 @@ its CSRF token is also wrong, so an expired session always leads the frontend to
 
 **Session.** Symfony's session cookie `zentask_session`: `HttpOnly` (scripts cannot read it),
 `SameSite=Lax` (not sent on cross-site POST, PATCH or DELETE), `Secure` once served over HTTPS.
-The session id is regenerated on login against session fixation. Usernames are kept as typed
-for display and are unique case-insensitively: a `username_canonical` column (lowercased) has a
-plain unique index, and a violation of it maps to `409`, so two simultaneous registrations of
-`Anette` and `anette` give one `201` and one `409`, never a `500`.
+The session id is regenerated when a login replaces an existing session of another user (or of
+no user), against session fixation; logging in again as the same user keeps the session.
+Usernames are kept as typed for display and are unique case-insensitively: a
+`username_canonical` column (lowercased) has a plain unique index, and a violation of it maps to
+`409`, so two simultaneous registrations of `Anette` and `anette` give one `201` and one `409`,
+never a `500`.
 
 **CSRF: a synchronizer token tied to the session.** `register`, `login` and `/api/auth/me`
 return `csrfToken`. The frontend keeps it in memory and sends it as `X-CSRF-Token` on every
@@ -131,6 +133,8 @@ behind one host.
 - `409` on register reveals that a username exists, which makes the vague login error (`401`
   for an unknown user and for a wrong password alike) a courtesy rather than a protection. This is
   accepted for a username-based signup; the `429` limit on register keeps bulk probing slow.
+  For the same reason login is not made constant-time: an unknown username skips password
+  hashing and answers measurably faster than a wrong password.
 - Rate limiting needs `symfony/rate-limiter`, a new dependency for phase 3.
 - No pagination yet: fine for a personal todo list, and the `items` wrapper keeps adding it
   non-breaking.

@@ -6,6 +6,12 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session:
         isolate_attributes: true
+        name: zentask_session
+        # The cookie flags are Symfony's defaults, written out because ADR-0005 relies on them.
+        cookie_httponly: true
+        cookie_samesite: lax
+        # Secure whenever the request came over HTTPS; local development is plain HTTP.
+        cookie_secure: auto
 
     #esi: true
     #fragments: true

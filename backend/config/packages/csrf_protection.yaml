@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../schema.json
+# CSRF tokens are stored in the session and checked by App\Security\ApiRequestGuard against the
+# X-CSRF-Token header (ADR-0005). The recipe's stateless form tokens are not used.
+framework:
+    csrf_protection: true
