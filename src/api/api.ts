@@ -16,19 +16,11 @@ export const api = createApi({
     }),
     login: build.mutation<Session, Credentials>({
       query: (credentials) => ({url: '/auth/login', method: 'POST', body: credentials}),
-      // Another user may have been logged in before: never show their cached tasks.
-      invalidatesTags: ['Task'],
     }),
+    // The store drops the whole cache whenever the user changes (src/store/store.ts), so these
+    // endpoints need no cache handling of their own.
     logout: build.mutation<void, void>({
       query: () => ({url: '/auth/logout', method: 'POST'}),
-      async onQueryStarted(_, {dispatch, queryFulfilled}) {
-        try {
-          await queryFulfilled;
-          dispatch(api.util.resetApiState());
-        } catch {
-          // The page shows the error; the cache stays as it was.
-        }
-      },
     }),
 
     listTasks: build.query<Task[], void>({

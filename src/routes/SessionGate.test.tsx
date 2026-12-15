@@ -1,53 +1,70 @@
 import {fireEvent, render, screen} from '@testing-library/react';
+import {HelmetProvider} from 'react-helmet-async';
 import {Provider} from 'react-redux';
-import {useGetSessionQuery} from '../api/api';
+import {MemoryRouter} from 'react-router';
+import App from '../App';
 import '../i18n/i18n';
 import {setupStore} from '../store/store';
-import type {AuthState} from '../store/authSlice';
-import {SessionGate} from './SessionGate';
+import {session} from '../test/authStates';
 
-jest.mock('../api/api', () => ({
-  ...jest.requireActual('../api/api'),
-  useGetSessionQuery: jest.fn(),
+// jsdom has no fetch: the real RTK Query hooks run against canned base query answers.
+const mockAnswer = jest.fn();
+jest.mock('../api/baseQuery', () => ({
+  createBaseQuery: () => (args: unknown) => mockAnswer(args),
 }));
 
-const query = jest.mocked(useGetSessionQuery);
-const refetch = jest.fn();
+const unauthorized = {
+  error: {status: 401, data: {type: 'about:blank', title: 'Unauthorized', status: 401}},
+};
+const offline = {error: {status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch'}};
 
-function renderGate(auth: AuthState, state: {isError: boolean; isFetching: boolean}) {
-  query.mockReturnValue({...state, refetch} as unknown as ReturnType<typeof useGetSessionQuery>);
+function renderApp(path: string) {
   render(
-    <Provider store={setupStore({auth})}>
-      <SessionGate>
-        <p>routes</p>
-      </SessionGate>
+    <Provider store={setupStore()}>
+      <HelmetProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+        </MemoryRouter>
+      </HelmetProvider>
     </Provider>
   );
 }
 
-const unknown: AuthState = {status: 'unknown', user: null, csrfToken: null};
+const heading = async () => (await screen.findByRole('heading', {level: 1})).textContent;
 
-describe('SessionGate', () => {
+describe('opening the app', () => {
   it('waits for the session check before showing any route', () => {
-    renderGate(unknown, {isError: false, isFetching: true});
+    mockAnswer.mockReturnValue(new Promise(() => undefined));
+    renderApp('/tasks/new');
+
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
-    expect(screen.queryByText('routes')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
-  it('offers a retry when the API cannot be reached', () => {
-    renderGate(unknown, {isError: true, isFetching: false});
-    expect(screen.getByRole('alert')).toHaveTextContent('We can’t reach Zentask right now.');
+  it('shows the login page when there is no session', async () => {
+    mockAnswer.mockResolvedValue(unauthorized);
+    renderApp('/tasks/new');
 
+    expect(await heading()).toBe('Log in');
+    expect(mockAnswer).toHaveBeenCalledWith('/auth/me');
+  });
+
+  it('opens the page asked for when the session exists', async () => {
+    mockAnswer.mockResolvedValue({data: session});
+    renderApp('/tasks/new');
+
+    expect(await heading()).toBe('New task');
+  });
+
+  it('offers a retry when the API cannot be reached', async () => {
+    mockAnswer.mockResolvedValue(offline);
+    renderApp('/tasks/new');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We can’t reach Zentask right now.');
+
+    mockAnswer.mockResolvedValue({data: session});
     fireEvent.click(screen.getByRole('button', {name: 'Try again'}));
 
-    expect(refetch).toHaveBeenCalled();
-  });
-
-  it('shows the routes once the session is known', () => {
-    renderGate(
-      {status: 'anonymous', user: null, csrfToken: null},
-      {isError: false, isFetching: false}
-    );
-    expect(screen.getByText('routes')).toBeInTheDocument();
+    expect(await heading()).toBe('New task');
   });
 });

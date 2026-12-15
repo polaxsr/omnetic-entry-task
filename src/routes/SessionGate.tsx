@@ -10,7 +10,11 @@ import {useAppSelector} from '../store/store';
 export function SessionGate({children}: {children: ReactNode}) {
   const {t} = useTranslation();
   const status = useAppSelector((state) => state.auth.status);
-  const {isError, isFetching, refetch} = useGetSessionQuery();
+  // Only until the status is known: afterwards login and logout keep it up to date, and a late
+  // answer could describe a session that no longer exists.
+  const {isError, isFetching, refetch} = useGetSessionQuery(undefined, {
+    skip: status !== 'unknown',
+  });
 
   if (status !== 'unknown') {
     return children;

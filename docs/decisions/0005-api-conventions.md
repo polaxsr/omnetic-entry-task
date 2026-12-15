@@ -128,6 +128,9 @@ behind one host.
   the whole API in one file.
 - Every state-changing call in the frontend must attach the token: done once in the API client,
   not per call. A `403` there means the token is stale; refetching `/api/auth/me` recovers it.
+  Both live in `src/api/baseQuery.ts`, which retries the change once with the new token
+  (`src/api/baseQuery.test.ts`). The session may now belong to another user, so the store drops
+  its whole API cache whenever the user changes (`src/store/store.ts`, `src/store/store.test.ts`).
 - Unknown fields are ignored, so a typo next to a valid field (`{"title": "x", "complete": true}`)
   is silently dropped. A `PATCH` body with no known field at all, such as `{"complete": true}`,
   is a `422`. Rejecting unknown fields outright would be stricter, but would break clients that
