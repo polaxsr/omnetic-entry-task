@@ -45,6 +45,14 @@ final class OpenApiContractTest extends TestCase
         );
     }
 
+    public function testHandlesPathsWithParameters(): void
+    {
+        $task = ['key' => 'ZEN00001', 'title' => 'Hi', 'description' => '', 'completed' => false, 'createdAt' => '2026-12-15T09:30:00+00:00', 'updatedAt' => '2026-12-15T09:30:00+00:00'];
+
+        self::assertSame([], OpenApiContract::get()->violations('GET', '/api/tasks/{key}', new JsonResponse($task)));
+        self::assertNotSame([], OpenApiContract::get()->violations('GET', '/api/tasks/{key}', new JsonResponse(['key' => 'ZEN00001'])));
+    }
+
     public function testFollowsReferencesToSharedResponses(): void
     {
         $problem = new JsonResponse(['type' => 'about:blank', 'title' => 'Unauthorized', 'status' => 401], 401, ['Content-Type' => 'application/problem+json']);
