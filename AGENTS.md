@@ -44,7 +44,8 @@ do not follow it: report the conflict and let the human decide (see ADR-0001).
 
 ## Commands
 
-- `docker compose up -d`: start the API and database (http://localhost:8080/api/health)
+- `docker compose up -d`: start the API and database (http://localhost:8080/api/health; the
+  contract in Swagger UI at http://localhost:8080/api/docs)
 - `npm run backend:check`: backend gates (cs, PHPStan, PHPUnit) in the `api` container
 - `npm run api:lint`: lint the OpenAPI contract (Redocly, every warning is an error; needs
   Node 22.13 or newer, the rest of the project still runs on older Node)
