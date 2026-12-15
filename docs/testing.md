@@ -49,3 +49,7 @@ step passed except where noted.
    checkbox, title link and actions. Every element shows the focus ring. Enter opens the menu,
    the arrows move through it, and Escape closes it and returns focus to its button.
 10. **Phone width (390px).** The form buttons stack at full width, with Save first.
+11. **Menu over rows.** With three tasks, the first row's quick-actions menu covers the rows
+    below it, their `...` buttons included. Added after the buttons showed through the menu: each
+    row control is its own stacking context, so the open one is lifted (`Tasks.module.css`). jsdom
+    does no layout, so no Jest test can catch this.

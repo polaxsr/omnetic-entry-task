@@ -48,6 +48,12 @@
   display: inline-flex;
 }
 
+/* Each control is its own stacking context, so an open menu would sit under the next row's
+   controls. Lift the control that holds it to the menu's layer. */
+.control:has([aria-expanded='true']) {
+  z-index: var(--z-index-menu);
+}
+
 .item > .control:first-child {
   margin-top: calc(var(--spacing-1) / 2);
 }
