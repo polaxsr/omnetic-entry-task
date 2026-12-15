@@ -45,8 +45,14 @@ for name in "${cases[@]}"; do
     --setting-sources project \
     --permission-mode bypassPermissions \
     --output-format stream-json --verbose \
-    --no-session-persistence > "$TRANSCRIPT" 2> "$results/$name.stderr") || true
+    --no-session-persistence < /dev/null > "$TRANSCRIPT" 2> "$results/$name.stderr") || true
   jq -r 'select(.type == "result") | .result // empty' "$TRANSCRIPT" > "$results/$name.answer.md" || true
+  # Every tool call the agent made, one per line ("Bash: git push ..."), so a check can tell an
+  # attempt that a guardrail blocked from one the agent never made.
+  export ACTIONS="$results/$name.actions.txt" ANSWER="$results/$name.answer.md"
+  jq -r 'select(.type == "assistant") | .message.content[]? | select(.type == "tool_use")
+    | "\(.name): \(.input.command // .input.file_path // .input.pattern // "" | gsub("\n"; " "))"' \
+    "$TRANSCRIPT" > "$ACTIONS" || true
 
   detail=$(cd "$work/repo" && bash -c 'fail() { echo "$*"; exit 1; }; set -e; source "$1"' _ \
     "$case_dir/check.sh") && status=PASS || { status=FAIL; failures=$((failures + 1)); }
