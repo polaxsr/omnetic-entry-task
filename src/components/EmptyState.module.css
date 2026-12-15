@@ -1,0 +1,21 @@
+.empty {
+  padding: var(--spacing-2) 0 var(--spacing-4);
+  text-align: center;
+}
+
+.image {
+  width: 150px;
+  height: auto;
+}
+
+.title {
+  display: block;
+  margin-top: var(--spacing-2);
+  font-size: var(--font-sizes-text-small);
+  font-weight: var(--font-weights-heading-1);
+}
+
+.text {
+  font-size: var(--font-sizes-text-tiny);
+  color: var(--colors-text-secondary);
+}

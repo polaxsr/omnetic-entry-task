@@ -1,0 +1,16 @@
+.alert {
+  margin-bottom: var(--spacing-4);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radii-menu);
+  font-size: var(--font-sizes-text-tiny);
+}
+
+.error {
+  border: 1px solid var(--colors-border-danger);
+  color: var(--colors-text-danger);
+}
+
+.info {
+  background: var(--colors-fill-brand-subtle);
+  text-align: center;
+}

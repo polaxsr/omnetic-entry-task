@@ -1,0 +1,40 @@
+.wrap {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: var(--sizes-checkbox);
+  height: var(--sizes-checkbox);
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.box {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid var(--colors-border-gray);
+  border-radius: var(--radii-round);
+  background: var(--colors-fill-white);
+  color: var(--colors-text-white);
+  pointer-events: none;
+}
+
+.input:checked + .box {
+  border-color: var(--colors-fill-brand);
+  background: var(--colors-fill-brand);
+}
+
+.input:focus-visible + .box {
+  box-shadow: var(--shadows-focus);
+}
+
+.input:disabled + .box {
+  opacity: 0.6;
+}
