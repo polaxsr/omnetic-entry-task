@@ -1,0 +1,4 @@
+# Config for `npm run api:types`. openapi-typescript lints the contract before it generates types,
+# and it does not read .redocly.lint-ignore.yaml, so the strict config fails on /api/health.
+# `npm run api:lint` is the real lint; this config only lets the generator run.
+extends: []

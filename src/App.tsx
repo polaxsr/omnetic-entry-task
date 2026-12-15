@@ -1,6 +1,7 @@
 import {Helmet} from 'react-helmet-async';
 import {useTranslation} from 'react-i18next';
-import {Welcome} from './pages/Welcome';
+import {AppRoutes} from './AppRoutes';
+import {SessionGate} from './routes/SessionGate';
 
 function App() {
   const {i18n, t} = useTranslation();
@@ -15,10 +16,9 @@ function App() {
         <meta name="description" content={t('app.description')} />
       </Helmet>
 
-      {/*
-       * start from here
-       */}
-      <Welcome />
+      <SessionGate>
+        <AppRoutes />
+      </SessionGate>
     </>
   );
 }

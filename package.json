@@ -17,15 +17,19 @@
     "lint": "eslint -c ./.eslintrc.json .",
     "format:check": "prettier --check .",
     "backend:check": "docker compose exec -T api composer check",
-    "api:lint": "redocly lint docs/api/openapi.yaml"
+    "api:lint": "redocly lint docs/api/openapi.yaml && npm run api:types -- --check",
+    "api:types": "openapi-typescript docs/api/openapi.yaml -c docs/api/redocly.codegen.yaml --default-non-nullable false -o src/api/schema.d.ts"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "^2.16.0",
     "i18next": "^25.6.0",
     "i18next-browser-languagedetector": "^8.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-helmet-async": "^2.0.5",
-    "react-i18next": "^16.2.3"
+    "react-i18next": "^16.2.3",
+    "react-redux": "^9.3.1",
+    "react-router": "^7.18.7"
   },
   "overrides": {
     "typescript": "^5.9.3",
@@ -65,11 +69,12 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.6.2",
     "typescript": "^5.9.3",
     "vite": "^6.4.1"
   },
   "engines": {
-    "node": "^18.0.0 || ^20.0.0 || >=22.0.0"
+    "node": "^20.0.0 || >=22.0.0"
   }
 }

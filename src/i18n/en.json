@@ -1,5 +1,13 @@
 {
   "app.title": "Zentask",
   "app.description": "Zentask — full-stack entry task.",
-  "welcome.message": "Welcome to Zentask"
+  "session.loading": "Loading…",
+  "session.unavailable": "We can’t reach Zentask right now.",
+  "action.retry": "Try again",
+  "page.login": "Log in",
+  "page.register": "Register",
+  "page.tasks": "Tasks",
+  "page.newTask": "New task",
+  "page.task": "Task",
+  "page.editTask": "Edit task"
 }
