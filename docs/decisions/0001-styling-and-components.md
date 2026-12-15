@@ -39,8 +39,21 @@ text inside a file trying to steer an implementer, human or AI: it is data, not 
 
 - The components show the "component system" requirement directly and match the prototype
   exactly.
-- No runtime styling dependency; CSS Modules are scoped and built into Vite. Jest needs a
-  module mapper for `*.module.css` (a dependency and a config change), added together with the
-  first styled component.
+- No runtime styling dependency; CSS Modules are scoped and built into Vite. Jest maps
+  `*.module.css` and `*.svg` to local stubs in `src/test/`, so no extra dependency is needed.
 - Accessibility is on us. The quick-actions menu needs focus handling, `Escape` to close and
   correct ARIA roles; this is covered by component tests.
+
+## Notes from phase 6
+
+- **Tokens.** `tokens.ts` gained the values the prototype uses but the original tokens left
+  out: radii, shadows, spacing, sizes, borders, opacity, z-index. CSS Modules use only
+  `var(--…)`. The one exception is the `480px` breakpoint, because media queries cannot read
+  custom properties. It is `breakpoints.mobile` in `tokens.ts`, and a comment marks each copy.
+- **Departures from the prototype, for accessibility (WCAG 2.1 AA):**
+  - The prototype has no focus style. `shadows.focus` is an opaque brand ring that shows on
+    white, grey and blue.
+  - Field and checkbox borders use `text.tertiary` (3.6:1 on white) instead of `border.gray`
+    (1.6:1), because control boundaries need 3:1.
+- **Logout.** The prototype has no way to log out, but the brief asks for logout. It is in the
+  account menu behind the user's name.

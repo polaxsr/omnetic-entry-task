@@ -4,7 +4,7 @@
  * Plain CSS reset and base styles, rendered once as a <style> element.
  */
 import {tokenVariables} from './theme/cssVariables';
-import {colors, fontFamily} from './theme/tokens';
+import {colors, fontFamily, lineHeight} from './theme/tokens';
 
 const css = `
   :root {
@@ -30,8 +30,6 @@ const css = `
      font-size: 100%;
      font: inherit;
      vertical-align: baseline;
-     background-color: ${colors.fill.gray};
-     color: ${colors.text.primary};
    }
    html, body, #root{
     height: 100%;
@@ -61,8 +59,23 @@ const css = `
      border-spacing: 0;
    }
 
+   *, *::before, *::after {
+     box-sizing: border-box;
+   }
+
+   button, input, textarea {
+     font: inherit;
+     color: inherit;
+   }
+
+   button {
+     cursor: pointer;
+   }
+
    body {
-     line-height: 1;
+     background-color: ${colors.fill.gray};
+     color: ${colors.text.primary};
+     line-height: ${lineHeight};
      margin: 0;
      padding: 0;
      font-family: ${fontFamily};

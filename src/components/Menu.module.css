@@ -1,0 +1,74 @@
+.root {
+  position: relative;
+  flex: none;
+}
+
+.dots,
+.custom {
+  border: 0;
+  border-radius: var(--radii-control);
+  background: none;
+}
+
+.dots {
+  display: grid;
+  place-items: center;
+  width: var(--sizes-control);
+  height: var(--sizes-control);
+  padding: 0;
+  color: var(--colors-text-secondary);
+}
+
+.custom {
+  padding: var(--spacing-1) var(--spacing-2);
+}
+
+.dots:hover,
+.custom:hover,
+.dots[aria-expanded='true'] {
+  background: var(--colors-fill-gray);
+}
+
+.dots:focus-visible,
+.custom:focus-visible {
+  outline: none;
+  box-shadow: var(--shadows-focus);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + var(--spacing-1));
+  right: 0;
+  z-index: var(--z-index-menu);
+  min-width: var(--sizes-menu-min-width);
+  padding: var(--spacing-1);
+  border-radius: var(--radii-menu);
+  background: var(--colors-fill-white);
+  box-shadow: var(--shadows-menu);
+}
+
+.item {
+  display: block;
+  width: 100%;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 0;
+  border-radius: var(--radii-control);
+  background: none;
+  font-size: var(--font-sizes-text-small);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.item:hover {
+  background: var(--colors-fill-gray);
+}
+
+.item:focus-visible {
+  outline: none;
+  background: var(--colors-fill-gray);
+  box-shadow: var(--shadows-focus-inset);
+}
+
+.danger {
+  color: var(--colors-text-danger);
+}

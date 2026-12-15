@@ -1,0 +1,41 @@
+.wrap {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: var(--sizes-checkbox);
+  height: var(--sizes-checkbox);
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0; /* the real input stays clickable but invisible */
+  cursor: pointer;
+}
+
+.box {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  /* Darker than the prototype's border.gray, as for fields (ADR-0001). */
+  border: var(--borders-checkbox) solid var(--colors-text-tertiary);
+  border-radius: var(--radii-round);
+  background: var(--colors-fill-white);
+  color: var(--colors-text-white);
+  pointer-events: none;
+}
+
+.input:checked + .box {
+  border-color: var(--colors-fill-brand);
+  background: var(--colors-fill-brand);
+}
+
+.input:focus-visible + .box {
+  box-shadow: var(--shadows-focus);
+}
+
+.input:disabled + .box {
+  opacity: var(--opacity-disabled);
+}

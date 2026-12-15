@@ -1,5 +1,4 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {HelmetProvider} from 'react-helmet-async';
 import {Provider} from 'react-redux';
 import {MemoryRouter} from 'react-router';
 import App from '../App';
@@ -21,11 +20,9 @@ const offline = {error: {status: 'FETCH_ERROR', error: 'TypeError: Failed to fet
 function renderApp(path: string) {
   render(
     <Provider store={setupStore()}>
-      <HelmetProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <App />
-        </MemoryRouter>
-      </HelmetProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
     </Provider>
   );
 }
@@ -45,7 +42,7 @@ describe('opening the app', () => {
     mockAnswer.mockResolvedValue(unauthorized);
     renderApp('/tasks/new');
 
-    expect(await heading()).toBe('Log in');
+    expect(await heading()).toBe('It’s good to have you back!');
     expect(mockAnswer).toHaveBeenCalledWith('/auth/me');
   });
 

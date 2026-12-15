@@ -1,4 +1,18 @@
-import {colors, fontFamily, fontSizes, fontWeights, radii} from './tokens';
+import {
+  borders,
+  colors,
+  fontFamily,
+  fontFamilyMono,
+  fontSizes,
+  fontWeights,
+  lineHeight,
+  opacity,
+  radii,
+  shadows,
+  sizes,
+  spacing,
+  zIndex,
+} from './tokens';
 
 type TokenTree = {readonly [key: string]: string | number | TokenTree};
 
@@ -17,4 +31,18 @@ export function toCssVariables(tokens: TokenTree, prefix = '-'): string[] {
 }
 
 /** Every token, as the body of a `:root` rule. */
-export const tokenVariables = toCssVariables({colors, fontFamily, fontSizes, fontWeights, radii});
+export const tokenVariables = toCssVariables({
+  colors,
+  fontFamily,
+  fontFamilyMono,
+  fontSizes,
+  fontWeights,
+  lineHeight,
+  opacity,
+  radii,
+  shadows,
+  sizes,
+  spacing,
+  borders,
+  zIndex,
+});

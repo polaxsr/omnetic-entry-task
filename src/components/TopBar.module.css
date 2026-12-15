@@ -1,0 +1,42 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-6) 0;
+}
+
+.logo img {
+  display: block;
+  height: var(--sizes-logo);
+  width: auto;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: var(--font-sizes-text-small);
+  font-weight: var(--font-weights-text-alternative);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: var(--sizes-avatar);
+  height: var(--sizes-avatar);
+  border-radius: var(--radii-round);
+  background: var(--colors-fill-avatar);
+  color: var(--colors-text-white);
+  font-size: var(--font-sizes-text-key);
+}
+
+.error {
+  font-size: var(--font-sizes-text-tiny);
+  color: var(--colors-text-danger);
+}

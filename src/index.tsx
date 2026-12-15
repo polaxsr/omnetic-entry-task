@@ -1,6 +1,5 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import {HelmetProvider} from 'react-helmet-async';
 import {Provider} from 'react-redux';
 import {BrowserRouter} from 'react-router';
 import App from './App';
@@ -14,10 +13,8 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>
       <BrowserRouter>
-        <HelmetProvider>
-          <App />
-          <GlobalStyles />
-        </HelmetProvider>
+        <App />
+        <GlobalStyles />
       </BrowserRouter>
     </Provider>
   </StrictMode>
