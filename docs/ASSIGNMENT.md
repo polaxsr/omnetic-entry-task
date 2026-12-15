@@ -13,7 +13,7 @@
 > But submit only code you own: in the interview you will extend this exact
 > project live.
 
-![Zentask](./src/assets/readme/banner.png)
+![Zentask](../src/assets/readme/banner.png)
 
 ## Backend
 
