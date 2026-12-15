@@ -34,21 +34,42 @@
 }
 
 .item {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--spacing-3);
   padding: var(--spacing-3) 0;
-  cursor: pointer;
 }
 
-.item:focus-visible {
-  outline: none;
-  border-radius: var(--radii-control);
-  box-shadow: var(--shadows-focus);
+/* The checkbox and the menu sit above the link's row-wide click area. */
+.control {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
 }
 
-.item > :first-child {
+.item > .control:first-child {
   margin-top: calc(var(--spacing-1) / 2);
+}
+
+.link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radii-control);
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  box-shadow: var(--shadows-focus);
 }
 
 .body {

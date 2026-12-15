@@ -1,5 +1,6 @@
+import {useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
-import {Link, useNavigate, useParams} from 'react-router';
+import {useNavigate, useParams} from 'react-router';
 import {useGetTaskQuery} from '../../api/api';
 import {Alert} from '../../components/Alert';
 import {Button} from '../../components/Button';
@@ -7,6 +8,7 @@ import {Card} from '../../components/Card';
 import {Checkbox} from '../../components/Checkbox';
 import {IconButton} from '../../components/IconButton';
 import {PageTitle} from '../../components/PageTitle';
+import {TaskLoadError} from './TaskLoadError';
 import {useTaskActions} from './useTaskActions';
 import styles from './Tasks.module.css';
 
@@ -17,23 +19,24 @@ export function TaskDetailPage() {
   const {key = ''} = useParams();
   const {data: task, error, isLoading, refetch} = useGetTaskQuery(key);
   const actions = useTaskActions();
+  // Forget the task once this page has gone: the query's own cleanup, declared above, has
+  // unsubscribed by then, so the invalidation removes the entry instead of refetching it.
+  const deleted = useRef(false);
+  const {forget} = actions;
+  useEffect(
+    () => () => {
+      if (deleted.current) {
+        forget(key);
+      }
+    },
+    [forget, key]
+  );
 
   if (isLoading) {
     return <p role="status">{t('tasks.loading')}</p>;
   }
   if (!task) {
-    const notFound = error !== undefined && 'status' in error && error.status === 404;
-    return (
-      <Card>
-        <PageTitle page={t('task.notFound')} />
-        <h1 className={styles.heading}>{t(notFound ? 'task.notFound' : 'task.loadFailed')}</h1>
-        <p className={styles.full}>{t(notFound ? 'task.notFoundText' : 'error.network')}</p>
-        <div className={styles.actions}>
-          {!notFound && <Button onClick={() => void refetch()}>{t('action.retry')}</Button>}
-          <Link to="/">{t('task.backToList')}</Link>
-        </div>
-      </Card>
-    );
+    return <TaskLoadError error={error} retry={() => void refetch()} />;
   }
 
   return (
@@ -73,8 +76,10 @@ export function TaskDetailPage() {
         </label>
         <Button
           variant="danger"
+          busy={actions.deleting}
           onClick={async () => {
             if (await actions.remove(task.key)) {
+              deleted.current = true;
               void navigate('/', {replace: true});
             }
           }}

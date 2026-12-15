@@ -10,19 +10,25 @@ import {Card} from '../../components/Card';
 import {TextArea, TextField} from '../../components/Field';
 import {IconButton} from '../../components/IconButton';
 import {PageTitle} from '../../components/PageTitle';
+import {TaskLoadError} from './TaskLoadError';
 import styles from './Tasks.module.css';
 
 /** `/tasks/new` and `/tasks/:key/edit`. Editing waits for the task before showing the form. */
 export function TaskFormPage() {
   const {t} = useTranslation();
   const {key} = useParams();
-  const {data: task, isLoading, isError} = useGetTaskQuery(key ?? '', {skip: key === undefined});
+  const {
+    data: task,
+    isLoading,
+    error,
+    refetch,
+  } = useGetTaskQuery(key ?? '', {skip: key === undefined});
 
   if (key !== undefined && isLoading) {
     return <p role="status">{t('tasks.loading')}</p>;
   }
-  if (key !== undefined && (isError || !task)) {
-    return <Alert>{t('task.notFoundText')}</Alert>;
+  if (key !== undefined && !task) {
+    return <TaskLoadError error={error} retry={() => void refetch()} />;
   }
   return <TaskForm key={task?.key ?? 'new'} task={task} />;
 }

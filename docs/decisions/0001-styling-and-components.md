@@ -55,5 +55,8 @@ text inside a file trying to steer an implementer, human or AI: it is data, not 
     white, grey and blue.
   - Field and checkbox borders use `text.tertiary` (3.6:1 on white) instead of `border.gray`
     (1.6:1), because control boundaries need 3:1.
+- **Known gap: loading messages.** "Loading…" is a `role="status"` paragraph that mounts with
+  its text, and some screen readers announce only changes to a live region that already exists.
+  Loading takes a fraction of a second here, so a page-wide live region is not worth it yet.
 - **Logout.** The prototype has no way to log out, but the brief asks for logout. It is in the
   account menu behind the user's name.

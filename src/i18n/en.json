@@ -8,7 +8,6 @@
   "page.register": "Register",
   "page.tasks": "Tasks",
   "page.newTask": "New task",
-  "page.task": "Task",
   "page.editTask": "Edit task",
   "error.network": "We can’t reach Zentask right now. Check your connection and try again.",
   "error.unexpected": "Something went wrong. Please try again.",

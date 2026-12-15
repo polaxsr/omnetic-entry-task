@@ -87,6 +87,13 @@ describe('task list', () => {
 
     fireEvent.click(await screen.findByRole('button', {name: 'Actions for ZEN00001'}));
     fireEvent.click(screen.getByRole('menuitem', {name: 'Complete'}));
+    await waitFor(() =>
+      expect(mockAnswer).toHaveBeenCalledWith({
+        url: '/tasks/ZEN00001',
+        method: 'PATCH',
+        body: {completed: true},
+      })
+    );
     fireEvent.click(screen.getByRole('button', {name: 'Actions for ZEN00001'}));
     fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
 
@@ -113,14 +120,15 @@ describe('task list', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('We can’t reach Zentask right now.');
   });
 
-  it('opens a task by clicking its row or pressing Enter on it', async () => {
+  it('opens a task from the link on its title, which covers the row', async () => {
     mockAnswer.mockImplementation(
       answers({'GET /tasks': {data: {items: [report]}}, 'GET /tasks/ZEN00001': {data: report}})
     );
     renderApp('/', loggedIn);
 
-    const row = await screen.findByRole('listitem', {name: 'Write the report, ZEN00001'});
-    fireEvent.keyDown(row, {key: 'Enter'});
+    const link = await screen.findByRole('link', {name: 'Write the report'});
+    expect(link).toHaveAttribute('href', '/tasks/ZEN00001');
+    fireEvent.click(link);
 
     expect(await screen.findByRole('heading', {name: 'Write the report'})).toBeInTheDocument();
   });
@@ -302,4 +310,203 @@ describe('task form', () => {
     expect(await screen.findByRole('heading', {name: 'Hello Anette!'})).toBeInTheDocument();
     expect(mockAnswer).not.toHaveBeenCalledWith(expect.objectContaining({method: 'POST'}));
   });
+});
+
+/** A tiny in-memory API, so the list refetches into its new state after an action. */
+function server(initial: ReturnType<typeof task>[]) {
+  let items = [...initial];
+  return (args: {url: string; method?: string; body?: {completed?: boolean}} | string) => {
+    const {url, method = 'GET', body} = typeof args === 'string' ? {url: args} : args;
+    const key = url.split('/')[2];
+    if (method === 'GET' && url === '/tasks') {
+      return {data: {items}};
+    }
+    if (method === 'PATCH') {
+      items = items.map((each) => (each.key === key ? {...each, ...body} : each));
+      return {data: items.find((each) => each.key === key)};
+    }
+    if (method === 'DELETE') {
+      items = items.filter((each) => each.key !== key);
+      return {data: null};
+    }
+    const found = items.find((each) => each.key === key);
+    return found ? {data: found} : problem(404, 'Not Found');
+  };
+}
+
+describe('focus after list actions', () => {
+  it('follows a completed task into its new section', async () => {
+    mockAnswer.mockImplementation(server([report, call]));
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('checkbox', {name: 'Complete Write the report'}));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('checkbox', {name: 'Mark Write the report as incomplete'})
+      ).toHaveFocus()
+    );
+    expect(
+      within(screen.getByRole('region', {name: 'Completed'})).getByText('Write the report')
+    ).toBeInTheDocument();
+  });
+
+  it('moves to the next task after a delete, or to Add task when none is left', async () => {
+    mockAnswer.mockImplementation(server([report, call]));
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('button', {name: 'Actions for ZEN00001'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+    await waitFor(() => expect(screen.getByRole('link', {name: 'Call the bank'})).toHaveFocus());
+
+    fireEvent.click(screen.getByRole('button', {name: 'Actions for ZEN00002'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+    await waitFor(() => expect(screen.getByRole('button', {name: 'Add task'})).toHaveFocus());
+  });
+});
+
+describe('task detail, more', () => {
+  it('offers a retry when the task cannot be loaded', async () => {
+    mockAnswer.mockImplementation(answers({'GET /tasks/ZEN00001': offline}));
+    renderApp('/tasks/ZEN00001', loggedIn);
+
+    expect(
+      await screen.findByRole('heading', {name: 'We couldn’t load this task.'})
+    ).toBeInTheDocument();
+    expect(document.title).toBe('We couldn’t load this task. - Zentask');
+    mockAnswer.mockImplementation(answers({'GET /tasks/ZEN00001': {data: report}}));
+    fireEvent.click(screen.getByRole('button', {name: 'Try again'}));
+
+    expect(await screen.findByRole('heading', {name: 'Write the report'})).toBeInTheDocument();
+  });
+
+  it('toggles completed', async () => {
+    mockAnswer.mockImplementation(server([report]));
+    renderApp('/tasks/ZEN00001', loggedIn);
+
+    fireEvent.click(await screen.findByRole('checkbox', {name: 'Mark as completed'}));
+
+    expect(await screen.findByRole('checkbox', {name: 'Mark as incomplete'})).toBeChecked();
+  });
+
+  it('stays on the task and says so when deleting fails', async () => {
+    mockAnswer.mockImplementation(
+      answers({'GET /tasks/ZEN00001': {data: report}, 'DELETE /tasks/ZEN00001': offline})
+    );
+    renderApp('/tasks/ZEN00001', loggedIn);
+
+    fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We can’t reach Zentask right now.');
+    expect(screen.getByRole('heading', {name: 'Write the report'})).toBeInTheDocument();
+  });
+
+  it('sends one delete however often it is clicked', async () => {
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks/ZEN00001': {data: report},
+        'DELETE /tasks/ZEN00001': new Promise(() => undefined),
+      })
+    );
+    renderApp('/tasks/ZEN00001', loggedIn);
+    const button = await screen.findByRole('button', {name: 'Delete'});
+
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'));
+    expect(mockAnswer.mock.calls.filter(([args]) => args.method === 'DELETE')).toHaveLength(1);
+  });
+
+  it('forgets a deleted task, so going back to it does not show it', async () => {
+    mockAnswer.mockImplementation(server([report]));
+    const store = renderApp('/tasks/ZEN00001', loggedIn);
+
+    fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
+    await screen.findByRole('heading', {name: 'Hello Anette!'});
+
+    await waitFor(() =>
+      expect(
+        Object.keys(store.getState().api.queries).filter((id) => id.startsWith('getTask'))
+      ).toEqual([])
+    );
+    expect(mockAnswer.mock.calls.filter(([args]) => args === '/tasks/ZEN00001')).toHaveLength(1); // no 404 refetch
+  });
+});
+
+describe('task form, more', () => {
+  const type = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), {target: {value}});
+
+  it('shows a rule about the name at the name', async () => {
+    mockAnswer.mockImplementation(
+      answers({
+        'POST /tasks': problem(422, 'Unprocessable Content', {
+          violations: [{propertyPath: 'title', title: 'Use at most 255 characters.'}],
+        }),
+      })
+    );
+    renderApp('/tasks/new', loggedIn);
+
+    type('Task name', 'Long');
+    fireEvent.click(screen.getByRole('button', {name: 'Create task'}));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Task name')).toHaveAccessibleDescription(
+        'Use at most 255 characters.'
+      )
+    );
+    expect(screen.getByLabelText('Task name')).toHaveFocus();
+  });
+
+  it('shows other failures above the form', async () => {
+    mockAnswer.mockImplementation(answers({'POST /tasks': offline}));
+    renderApp('/tasks/new', loggedIn);
+
+    type('Task name', 'Report');
+    fireEvent.click(screen.getByRole('button', {name: 'Create task'}));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We can’t reach Zentask right now.');
+  });
+
+  it('says when the task to edit does not exist', async () => {
+    mockAnswer.mockImplementation(answers({'GET /tasks/ZEN00009': problem(404, 'Not Found')}));
+    renderApp('/tasks/ZEN00009/edit', loggedIn);
+
+    expect(await screen.findByRole('heading', {name: 'Task not found'})).toBeInTheDocument();
+    expect(screen.getByRole('link', {name: 'Back to your tasks'})).toBeInTheDocument();
+  });
+
+  it('offers a retry when the task to edit cannot be loaded', async () => {
+    mockAnswer.mockImplementation(answers({'GET /tasks/ZEN00001': offline}));
+    renderApp('/tasks/ZEN00001/edit', loggedIn);
+
+    expect(
+      await screen.findByRole('heading', {name: 'We couldn’t load this task.'})
+    ).toBeInTheDocument();
+    mockAnswer.mockImplementation(answers({'GET /tasks/ZEN00001': {data: report}}));
+    fireEvent.click(screen.getByRole('button', {name: 'Try again'}));
+
+    expect(await screen.findByLabelText('Task name')).toHaveValue('Write the report');
+  });
+});
+
+it('sends one update when a checkbox is clicked twice while the first is running', async () => {
+  mockAnswer.mockImplementation(
+    answers({
+      'GET /tasks': {data: {items: [report]}},
+      'PATCH /tasks/ZEN00001': new Promise(() => undefined),
+    })
+  );
+  renderApp('/', loggedIn);
+  const checkbox = await screen.findByRole('checkbox', {name: 'Complete Write the report'});
+
+  fireEvent.click(checkbox);
+  fireEvent.click(checkbox);
+
+  await waitFor(() =>
+    expect(mockAnswer.mock.calls.filter(([args]) => args.method === 'PATCH')).toHaveLength(1)
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(mockAnswer.mock.calls.filter(([args]) => args.method === 'PATCH')).toHaveLength(1);
 });

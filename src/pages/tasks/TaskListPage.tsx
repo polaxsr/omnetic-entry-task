@@ -1,3 +1,4 @@
+import {useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useNavigate} from 'react-router';
 import {useListTasksQuery} from '../../api/api';
@@ -22,6 +23,55 @@ export function TaskListPage() {
   const open = tasks?.filter((task) => !task.completed) ?? [];
   const done = tasks?.filter((task) => task.completed) ?? [];
 
+  // A row that moves to the other section, or disappears, takes keyboard focus with it. Once the
+  // list shows the change, focus goes to the moved row's checkbox, or after a delete to the next
+  // row's link (else the Add task button).
+  const list = useRef<HTMLDivElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const [focusAfter, setFocusAfter] = useState<
+    {key: string; completed: boolean} | {deleted: string; next: string | null} | null
+  >(null);
+
+  useEffect(() => {
+    if (!focusAfter || !tasks) {
+      return;
+    }
+    const row = (key: string) => list.current?.querySelector(`[data-task-key="${key}"]`);
+    if ('deleted' in focusAfter) {
+      if (tasks.some((task) => task.key === focusAfter.deleted)) {
+        return; // the list has not refetched yet
+      }
+      const next = focusAfter.next === null ? null : row(focusAfter.next)?.querySelector('a');
+      (next ?? addButton.current)?.focus();
+    } else {
+      if (
+        !tasks.some(
+          (task) => task.key === focusAfter.key && task.completed === focusAfter.completed
+        )
+      ) {
+        return;
+      }
+      row(focusAfter.key)?.querySelector('input')?.focus();
+    }
+    setFocusAfter(null);
+  }, [focusAfter, tasks]);
+
+  const setCompleted = async (key: string, completed: boolean) => {
+    if (await actions.setCompleted(key, completed)) {
+      setFocusAfter({key, completed});
+    }
+  };
+
+  const remove = async (key: string) => {
+    const order = [...open, ...done];
+    const index = order.findIndex((task) => task.key === key);
+    const next = order[index + 1] ?? order[index - 1];
+    if (await actions.remove(key)) {
+      actions.forget(key);
+      setFocusAfter({deleted: key, next: next?.key ?? null});
+    }
+  };
+
   const section = (title: string, list: typeof open) => (
     <section className={styles.section} aria-label={title}>
       <h2 className={styles.sectionTitle}>{title}</h2>
@@ -30,8 +80,8 @@ export function TaskListPage() {
           <TaskItem
             key={task.key}
             task={task}
-            onCompletedChange={(completed) => void actions.setCompleted(task.key, completed)}
-            onDelete={() => void actions.remove(task.key)}
+            onCompletedChange={(completed) => void setCompleted(task.key, completed)}
+            onDelete={() => void remove(task.key)}
           />
         ))}
       </ul>
@@ -46,7 +96,7 @@ export function TaskListPage() {
           <h1 className={styles.heading}>{t('tasks.greeting', {username})}</h1>
           <p className={styles.muted}>{formatDate(new Date())}</p>
         </div>
-        <Button icon="add" onClick={() => void navigate('/tasks/new')}>
+        <Button ref={addButton} icon="add" onClick={() => void navigate('/tasks/new')}>
           {t('tasks.add')}
         </Button>
       </div>
@@ -63,13 +113,15 @@ export function TaskListPage() {
         </Alert>
       )}
 
-      {tasks &&
-        (open.length > 0 ? (
-          section(t('tasks.todo'), open)
-        ) : (
-          <EmptyState title={t('tasks.emptyTitle')} text={t('tasks.emptyText')} />
-        ))}
-      {done.length > 0 && section(t('tasks.completed'), done)}
+      <div ref={list}>
+        {tasks &&
+          (open.length > 0 ? (
+            section(t('tasks.todo'), open)
+          ) : (
+            <EmptyState title={t('tasks.emptyTitle')} text={t('tasks.emptyText')} />
+          ))}
+        {done.length > 0 && section(t('tasks.completed'), done)}
+      </div>
     </Card>
   );
 }

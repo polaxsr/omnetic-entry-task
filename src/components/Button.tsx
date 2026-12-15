@@ -1,8 +1,9 @@
-import type {ButtonHTMLAttributes} from 'react';
+import type {ButtonHTMLAttributes, Ref} from 'react';
 import {Icon, type IconName} from './Icon';
 import styles from './Button.module.css';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: Ref<HTMLButtonElement>;
   variant?: 'primary' | 'ghost' | 'danger';
   /** Full width, as on the login form. */
   block?: boolean;
