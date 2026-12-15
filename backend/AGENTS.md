@@ -130,7 +130,8 @@ the team:
 - Write a comment only for what the code can't say, such as a reason, a
   reference to a spec or a non-obvious constraint. Don't narrate the code.
 - Don't set an option to its default value. `config/reference.php` shows the
-  defaults.
+  defaults. Exception: a security setting an ADR relies on (session cookie flags, login
+  throttling) is written out with a comment, so a changed default cannot weaken it silently.
 - Fix a bug by writing a test that reproduces it first.
 - Keep the diff to what the task needs: no unrelated renames, reformatting or
   refactoring.

@@ -35,6 +35,20 @@ final class ApiRequestGuardTest extends ApiTestCase
         $this->assertMatchesContract('POST', '/api/tasks');
     }
 
+    /**
+     * The firewall, logout and the router decode the path before matching it, so the guard must
+     * too: an encoded letter must not walk around it.
+     */
+    public function testEncodedPathsGetTheSameChecks(): void
+    {
+        $token = $this->register('Anette');
+
+        $this->assertStatus(405, $this->request('GET', '/api/auth/%6Cogout'));
+        $this->assertStatus(403, $this->request('POST', '/%61pi/auth/logout'));
+        $this->assertStatus(415, $this->request('POST', '/%61pi/auth/logout', 'x', ['Content-Type' => 'text/plain', 'X-CSRF-Token' => $token]));
+        $this->assertStatus(200, $this->request('GET', '/api/auth/me'));
+    }
+
     public function testReadsNeedNoToken(): void
     {
         $this->register('Anette');

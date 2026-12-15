@@ -46,6 +46,14 @@ final class SessionTest extends ApiTestCase
         $this->assertStatus(200, $this->request('GET', '/api/auth/me'));
     }
 
+    public function testLogoutWithANonJsonBodyIsRejected(): void
+    {
+        $token = $this->register('Anette');
+
+        $this->assertStatus(415, $this->request('POST', '/api/auth/logout', 'bye', ['Content-Type' => 'text/plain', 'X-CSRF-Token' => $token]));
+        $this->assertMatchesContract('POST', '/api/auth/logout');
+    }
+
     public function testLogoutWithoutASessionIsUnauthorized(): void
     {
         $this->assertStatus(401, $this->request('POST', '/api/auth/logout', headers: ['X-CSRF-Token' => 'anything']));
@@ -57,7 +65,12 @@ final class SessionTest extends ApiTestCase
         // A link or <img> on another site sends the cookie with SameSite=Lax; it must not log out.
         $this->register('Anette');
 
-        $this->assertStatus(405, $this->request('GET', '/api/auth/logout'));
+        $response = $this->request('GET', '/api/auth/logout');
+
+        $this->assertStatus(405, $response);
+        self::assertSame('POST', $response->headers->get('Allow'));
+        // The contract documents logout's 405 under POST, the operation it belongs to.
+        $this->assertMatchesContract('POST', '/api/auth/logout');
         $this->assertStatus(200, $this->request('GET', '/api/auth/me'));
     }
 }

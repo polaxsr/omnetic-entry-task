@@ -23,12 +23,11 @@ security:
             entry_point: App\Security\ApiEntryPoint
             json_login:
                 check_path: /api/auth/login
-                username_path: username
-                password_path: password
                 # No success_handler: App\Security\LoginResponseSubscriber builds the response
                 # after Symfony has rotated the session and cleared the old CSRF tokens.
                 failure_handler: App\Security\LoginFailureHandler
             login_throttling:
+                # Written out although 5 is the default: ADR-0005 relies on it (backend/AGENTS.md).
                 # 5 failures per username and client IP, 25 per IP, in 5 minutes.
                 max_attempts: 5
                 interval: '5 minutes'

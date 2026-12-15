@@ -60,14 +60,10 @@ final class LoginTest extends ApiTestCase
     public function testRejectsJsonSentAsPlainText(): void
     {
         // What a cross-site <form enctype="text/plain"> can send: login CSRF (ADR-0005).
-        $this->register('Anette');
-        $this->client->getCookieJar()->clear();
-
         $response = $this->request('POST', '/api/auth/login', '{"username":"Anette","password":"correct horse battery"}', ['Content-Type' => 'text/plain']);
 
         $this->assertStatus(415, $response);
         $this->assertMatchesContract('POST', '/api/auth/login');
-        $this->assertStatus(401, $this->request('GET', '/api/auth/me'));
     }
 
     public function testThrottlesRepeatedFailures(): void

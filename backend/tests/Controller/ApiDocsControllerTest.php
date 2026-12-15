@@ -26,4 +26,16 @@ final class ApiDocsControllerTest extends ApiTestCase
         self::assertStringContainsString('swagger-ui', (string) $response->getContent());
         self::assertStringContainsString('/api/openapi.yaml', (string) $response->getContent());
     }
+
+    public function testRunsOnlyPinnedScripts(): void
+    {
+        // The page shares the API's origin: a swapped CDN script could act as the user.
+        $response = $this->request('GET', '/api/docs');
+        $html = (string) $response->getContent();
+
+        self::assertSame(2, substr_count($html, 'integrity="sha384-'));
+        $policy = (string) $response->headers->get('Content-Security-Policy');
+        self::assertStringContainsString("default-src 'none'", $policy);
+        self::assertMatchesRegularExpression("~script-src https://unpkg\\.com/swagger-ui-dist@[0-9.]+/ 'sha256-[A-Za-z0-9+/=]+'~", $policy);
+    }
 }

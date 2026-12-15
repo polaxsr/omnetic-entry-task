@@ -16,8 +16,9 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * 1. Logout only by POST (405): a link on another site would otherwise log the user out, as
  *    SameSite=Lax still sends the cookie on top-level GET navigation.
- * 2. Bodies only as application/json (415). This is the only CSRF defence of login and register:
- *    a cross-site form can post JSON as text/plain, and json_login would accept it.
+ * 2. Bodies only as application/json (415). This is the CSRF defence of login and register: a
+ *    cross-site form can post JSON as text/plain. json_login accepts a body by its Content-Type
+ *    or by the route's request format, so this check keeps the defence independent of both.
  * 3. On state-changing requests, except login and register: no session token is 401, a missing
  *    or wrong X-CSRF-Token header is 403.
  *
@@ -44,7 +45,7 @@ final readonly class ApiRequestGuard implements EventSubscriberInterface
     public function onKernelRequest(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        $path = $request->getPathInfo();
+        $path = self::path($request);
         if (!$event->isMainRequest() || !str_starts_with($path, '/api/')) {
             return;
         }
@@ -53,6 +54,15 @@ final readonly class ApiRequestGuard implements EventSubscriberInterface
         if (null !== $response) {
             $event->setResponse($response);
         }
+    }
+
+    /**
+     * The path as the firewall, logout and the router match it: they decode it first, so
+     * comparing the raw one would let "/api/auth/%6Cogout" past every check here.
+     */
+    public static function path(Request $request): string
+    {
+        return rawurldecode($request->getPathInfo());
     }
 
     private function check(Request $request, string $path): ?Response

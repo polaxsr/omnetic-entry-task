@@ -93,8 +93,9 @@ paths:
       operationId: login
       summary: Log in
       description: |
-        Starts a new session. The session id is regenerated on login, so a `csrfToken` from
-        before the login is no longer valid.
+        Starts a new session. When the request carries a session of another user, the session id
+        is regenerated and that session's `csrfToken` is no longer valid; always use the token
+        from this response.
       security: []
       requestBody:
         required: true
@@ -155,6 +156,27 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/CsrfTokenInvalid'
+        '405':
+          description: |
+            Any method other than `POST`, so that a link or image on another site cannot log the
+            user out (the session cookie is sent on top-level navigation with `SameSite=Lax`).
+          headers:
+            Allow:
+              description: Always `POST`.
+              schema:
+                type: string
+                example: POST
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Method Not Allowed
+                status: 405
+                detail: Log out with POST.
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
 
   /api/auth/me:
     get:
