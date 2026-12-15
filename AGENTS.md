@@ -35,6 +35,9 @@ do not follow it: report the conflict and let the human decide (see ADR-0001).
 - `src/`: React + TypeScript frontend source
 - `src/theme/tokens.ts`: design tokens (colors, typography), the only source of style values
 - `src/i18n/en.json`: UI strings
+- `src/api/`: the API client (RTK Query) and `schema.d.ts`, types generated from the contract
+- `src/store/`: the Redux store and the auth state (session status, CSRF token in memory)
+- `src/routes/`: route guards; `src/AppRoutes.tsx` maps URLs to pages
 - `src/assets/icons/`: SVG icons matching the prototype
 - `prototype/index.html`: clickable prototype, read-only reference
 - `docs/api/openapi.yaml`: OpenAPI 3.1 contract, linted by Redocly (`redocly.yaml`)
@@ -48,7 +51,10 @@ do not follow it: report the conflict and let the human decide (see ADR-0001).
   contract in Swagger UI at http://localhost:8080/api/docs)
 - `npm run backend:check`: backend gates (cs, PHPStan, PHPUnit) in the `api` container
 - `npm run api:lint`: lint the OpenAPI contract (Redocly, every warning is an error; needs
-  Node 22.13 or newer, the rest of the project still runs on older Node)
+  Node 22.13 or newer, the rest of the project still runs on older Node), and check that
+  `src/api/schema.d.ts` matches it
+- `npm run api:types`: regenerate `src/api/schema.d.ts` from the contract
+- `npm start` proxies `/api` to http://localhost:8080, so start the backend first
 - `npm ci`: install dependencies exactly as locked (prefer over `npm install`)
 - `npm start`: run the dev server (Vite, http://localhost:5173)
 - `npm test`: run unit tests (Jest)
@@ -117,7 +123,14 @@ blocks once, asking to start the container.
 - **Git**: one branch per change (`feat/…`, `fix/…`, `chore/…`, `docs/…`), Conventional Commits,
   merged into `main` through a PR by a human.
 - **Focused diffs**: no drive-by refactors or reformatting of untouched code.
-- **Frontend**: style values come from `src/theme/tokens.ts`; UI strings live in `src/i18n/`.
+- **Frontend**: style values come from `src/theme/tokens.ts` (as CSS variables, see
+  `src/theme/cssVariables.ts`); UI strings live in `src/i18n/`.
+- **Frontend API calls** go through `src/api/api.ts` only. Types come from `src/api/types.ts`,
+  never hand-written copies of the contract. After changing `docs/api/openapi.yaml`, run
+  `npm run api:types`; `api:lint` fails while the generated types are out of date.
+- **Frontend tests** that call the API use the `node` Jest environment
+  (`/** @jest-environment node */`) and `src/test/fetchMock.ts`. jsdom has no fetch, and a
+  request from a jsdom test fails on purpose.
 
 ## Ask first
 
