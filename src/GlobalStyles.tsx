@@ -3,9 +3,14 @@
  *
  * Plain CSS reset and base styles, rendered once as a <style> element.
  */
+import {tokenVariables} from './theme/cssVariables';
 import {colors, fontFamily} from './theme/tokens';
 
 const css = `
+  :root {
+    ${tokenVariables.join('\n    ')}
+  }
+
   html, body, div, span, applet, object, iframe,
    h1, h2, h3, h4, h5, h6, p, blockquote, pre,
    a, abbr, acronym, address, big, cite, code,
