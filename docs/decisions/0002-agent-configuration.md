@@ -27,7 +27,15 @@ The agent setup is versioned with the code:
 - **MCP servers** (`.mcp.json`): context7 for current library docs instead of model memory,
   Playwright for checking the UI in a real browser.
 - **Skills** are added only when a workflow has been done by hand at least once and is about to
-  repeat, so each one encodes real experience rather than guesses.
+  repeat, so each one encodes real experience rather than guesses. A skill must also fix a failure
+  we have seen: first a fresh agent does the task without it, and the skill is written only if
+  that agent gets something wrong. After the backend phases, an `add-api-endpoint` skill was
+  tested this way. A fresh agent with only `AGENTS.md` added `GET /api/tasks/stats` correctly:
+  contract first, a failing test, contract assertions, a mutation check on the ownership test,
+  and a route clash with `/api/tasks/{key}` that it noticed itself. So no skill was added. It
+  would only repeat `AGENTS.md`, and two copies of a rule drift apart. The subtle defects of the
+  later phases (a NUL byte, resolver order, `$` before a newline) were found by the reviewer,
+  which no recipe would list in advance.
 - **Lessons learned**: when an agent makes a mistake, the fix includes a rule in `AGENTS.md`,
   so the same mistake is less likely next time.
 
