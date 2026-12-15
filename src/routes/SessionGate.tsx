@@ -2,6 +2,7 @@ import type {ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useGetSessionQuery} from '../api/api';
 import {useAppSelector} from '../store/store';
+import styles from './SessionGate.module.css';
 
 /**
  * Asks the API once whether the browser already has a session, and holds the routes back until
@@ -29,5 +30,9 @@ export function SessionGate({children}: {children: ReactNode}) {
       </div>
     );
   }
-  return <p role="status">{t('session.loading')}</p>;
+  return (
+    <p role="status" className={styles.loading}>
+      {t('session.loading')}
+    </p>
+  );
 }

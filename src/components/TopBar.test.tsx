@@ -19,7 +19,9 @@ describe('initials', () => {
 
 describe('TopBar', () => {
   it('logs the user out from the account menu', async () => {
-    mockAnswer.mockImplementation(answers({'POST /auth/logout': {data: null}}));
+    mockAnswer.mockImplementation(
+      answers({'POST /auth/logout': {data: null}, 'GET /tasks': {data: {items: []}}})
+    );
     renderApp('/', {auth: authenticatedAuth});
 
     fireEvent.click(screen.getByRole('button', {name: 'Account menu for Anette'}));
@@ -32,7 +34,10 @@ describe('TopBar', () => {
 
   it('says so when logging out fails', async () => {
     mockAnswer.mockImplementation(
-      answers({'POST /auth/logout': problem(500, 'Internal Server Error')})
+      answers({
+        'POST /auth/logout': problem(500, 'Internal Server Error'),
+        'GET /tasks': {data: {items: []}},
+      })
     );
     renderApp('/', {auth: authenticatedAuth});
 

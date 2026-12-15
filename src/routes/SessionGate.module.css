@@ -1,0 +1,6 @@
+.loading {
+  padding: var(--spacing-12) var(--spacing-4);
+  font-size: var(--font-sizes-text-small);
+  color: var(--colors-text-tertiary);
+  text-align: center;
+}
