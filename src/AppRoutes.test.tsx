@@ -6,6 +6,23 @@ import './i18n/i18n';
 import {setupStore} from './store/store';
 import type {AuthState} from './store/authSlice';
 import {anonymousAuth, authenticatedAuth, unknownAuth} from './test/authStates';
+import {answers} from './test/cannedApi';
+
+const task = {
+  key: 'ZEN00001',
+  title: 'First',
+  description: '',
+  completed: false,
+  createdAt: '2026-12-15T09:30:00+00:00',
+  updatedAt: '2026-12-15T09:30:00+00:00',
+};
+const mockAnswer = jest.fn();
+jest.mock('./api/baseQuery', () => ({createBaseQuery: () => (args: unknown) => mockAnswer(args)}));
+beforeEach(() =>
+  mockAnswer.mockImplementation(
+    answers({'GET /tasks': {data: {items: [task]}}, 'GET /tasks/ZEN00001': {data: task}})
+  )
+);
 
 type Entry = string | {pathname: string; search?: string; state: unknown};
 
@@ -26,59 +43,59 @@ function renderAt(path: Entry, auth: AuthState) {
   );
 }
 
-const heading = () => screen.getByRole('heading', {level: 1}).textContent;
+const heading = async () => (await screen.findByRole('heading', {level: 1})).textContent;
 const where = () => JSON.parse(screen.getByTestId('where').textContent ?? '[]');
 
 describe('routes', () => {
   it.each([
-    ['/', 'Tasks'],
+    ['/', 'Hello Anette!'],
     ['/tasks/new', 'New task'],
-    ['/tasks/ZEN00001', 'Task'],
-    ['/tasks/ZEN00001/edit', 'Edit task'],
-  ])('shows a logged-in user %s', (path, title) => {
+    ['/tasks/ZEN00001', 'First'],
+    ['/tasks/ZEN00001/edit', 'First'],
+  ])('shows a logged-in user %s', async (path, title) => {
     renderAt(path, authenticatedAuth);
-    expect(heading()).toBe(title);
+    expect(await heading()).toBe(title);
   });
 
-  it('sends a visitor without a session to the login page, remembering the page', () => {
+  it('sends a visitor without a session to the login page, remembering the page', async () => {
     renderAt('/tasks/new?from=menu', anonymousAuth);
-    expect(heading()).toBe('It’s good to have you back!');
+    expect(await heading()).toBe('It’s good to have you back!');
     expect(where()).toEqual(['/login', {from: '/tasks/new?from=menu'}]);
   });
 
-  it('also while the session is still unknown', () => {
+  it('also while the session is still unknown', async () => {
     renderAt('/tasks/new', unknownAuth);
-    expect(heading()).toBe('It’s good to have you back!');
+    expect(await heading()).toBe('It’s good to have you back!');
   });
 
-  it('forgets the page after Log out, so the next user starts on their task list', () => {
+  it('forgets the page after Log out, so the next user starts on their task list', async () => {
     renderAt('/tasks/ZEN00007/edit', {...anonymousAuth, loggedOut: true});
     expect(where()).toEqual(['/login', null]);
   });
 
-  it('lets a visitor without a session register', () => {
+  it('lets a visitor without a session register', async () => {
     renderAt('/register', anonymousAuth);
-    expect(heading()).toBe('Create your account!');
+    expect(await heading()).toBe('Create your account!');
   });
 
-  it('takes a logged-in user away from the login page', () => {
+  it('takes a logged-in user away from the login page', async () => {
     renderAt('/login', authenticatedAuth);
-    expect(heading()).toBe('Tasks');
+    expect(await heading()).toBe('Hello Anette!');
   });
 
-  it('returns to the page asked for before logging in', () => {
+  it('returns to the page asked for before logging in', async () => {
     renderAt({pathname: '/login', state: {from: '/tasks/new?from=menu'}}, authenticatedAuth);
     expect(where()).toEqual(['/tasks/new', null]);
-    expect(heading()).toBe('New task');
+    expect(await heading()).toBe('New task');
   });
 
-  it('ignores a return path that is not a string', () => {
+  it('ignores a return path that is not a string', async () => {
     renderAt({pathname: '/login', state: {from: {pathname: '/tasks/new'}}}, authenticatedAuth);
-    expect(heading()).toBe('Tasks');
+    expect(await heading()).toBe('Hello Anette!');
   });
 
-  it('sends unknown paths to the task list', () => {
+  it('sends unknown paths to the task list', async () => {
     renderAt('/nope', authenticatedAuth);
-    expect(heading()).toBe('Tasks');
+    expect(await heading()).toBe('Hello Anette!');
   });
 });

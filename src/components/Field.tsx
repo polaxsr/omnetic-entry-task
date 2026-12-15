@@ -86,7 +86,9 @@ export function TextField({label, error, required, type = 'text', ...props}: Tex
 }
 
 type TextAreaProps = CommonProps &
-  Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id' | 'required'>;
+  Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id' | 'required'> & {
+    ref?: Ref<HTMLTextAreaElement>;
+  };
 
 export function TextArea({label, error, required, ...props}: TextAreaProps) {
   const id = useId();

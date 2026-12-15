@@ -2,7 +2,9 @@ import {Navigate, Route, Routes} from 'react-router';
 import {AppLayout} from './layouts/AppLayout';
 import {LoginPage} from './pages/auth/LoginPage';
 import {RegisterPage} from './pages/auth/RegisterPage';
-import {Placeholder} from './pages/Placeholder';
+import {TaskDetailPage} from './pages/tasks/TaskDetailPage';
+import {TaskFormPage} from './pages/tasks/TaskFormPage';
+import {TaskListPage} from './pages/tasks/TaskListPage';
 import {PublicOnly} from './routes/PublicOnly';
 import {RequireAuth} from './routes/RequireAuth';
 
@@ -16,10 +18,10 @@ export function AppRoutes() {
       </Route>
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
-          <Route index element={<Placeholder titleKey="page.tasks" />} />
-          <Route path="/tasks/new" element={<Placeholder titleKey="page.newTask" />} />
-          <Route path="/tasks/:key" element={<Placeholder titleKey="page.task" />} />
-          <Route path="/tasks/:key/edit" element={<Placeholder titleKey="page.editTask" />} />
+          <Route index element={<TaskListPage />} />
+          <Route path="/tasks/new" element={<TaskFormPage />} />
+          <Route path="/tasks/:key" element={<TaskDetailPage />} />
+          <Route path="/tasks/:key/edit" element={<TaskFormPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -42,14 +42,16 @@ describe('login page', () => {
   });
 
   it('logs in and opens the page asked for', async () => {
-    mockAnswer.mockImplementation(answers({'POST /auth/login': {data: session}}));
+    mockAnswer.mockImplementation(
+      answers({'POST /auth/login': {data: session}, 'GET /tasks': {data: {items: []}}})
+    );
     renderApp('/login', {auth: anonymousAuth});
 
     type('Username', '  Anette ');
     type('Password', 'correct horse battery');
     submit('Log in');
 
-    expect(await screen.findByRole('heading', {name: 'Tasks'})).toBeInTheDocument();
+    expect(await screen.findByRole('heading', {name: 'Hello Anette!'})).toBeInTheDocument();
     expect(mockAnswer).toHaveBeenCalledWith({
       url: '/auth/login',
       method: 'POST',
@@ -129,14 +131,16 @@ describe('login page', () => {
 
 describe('register page', () => {
   it('registers and logs the user in', async () => {
-    mockAnswer.mockImplementation(answers({'POST /auth/register': {data: session}}));
+    mockAnswer.mockImplementation(
+      answers({'POST /auth/register': {data: session}, 'GET /tasks': {data: {items: []}}})
+    );
     renderApp('/register', {auth: anonymousAuth});
 
     type('Username', 'Anette');
     type('Password', 'correct horse battery');
     submit('Register');
 
-    expect(await screen.findByRole('heading', {name: 'Tasks'})).toBeInTheDocument();
+    expect(await screen.findByRole('heading', {name: 'Hello Anette!'})).toBeInTheDocument();
   });
 
   it('shows the server’s rules at the fields', async () => {
