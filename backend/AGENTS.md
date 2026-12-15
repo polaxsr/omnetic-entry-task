@@ -14,9 +14,10 @@ skeleton and are kept, with "Running the app" adapted to Docker.
 - `src/Dto/`: readonly request and response objects with Validator constraints.
 - `src/Entity/`, `src/Repository/`: Doctrine mapping with attributes.
 - `src/Service/`: domain logic (for example task key generation). No HTTP types here.
-- `src/Security/`: voters and auth handlers. `ApiRequestGuard` runs before the firewall and
-  enforces JSON bodies (415), the CSRF header (401/403) and logout by POST (ADR-0005); do not
-  move these checks into controllers.
+- `src/Security/`: auth handlers. `ApiRequestGuard` runs before the firewall and enforces JSON
+  bodies (415), the CSRF header (401/403) and logout by POST (ADR-0005); do not move these
+  checks into controllers. There are no voters: ownership is enforced by queries, and
+  `src/Http/OwnedTaskResolver.php` turns a `{key}` into the current user's `Task` or a 404.
 - `src/Http/`: HTTP helpers shared by controllers and subscribers, such as `Problem`, the only
   way to build an error response.
 - `src/EventSubscriber/`: cross-cutting HTTP behaviour (for example the JSON error format).
@@ -34,6 +35,9 @@ skeleton and are kept, with "Running the app" adapted to Docker.
 - HTTP tests extend `tests/ApiTestCase.php` and call `assertMatchesContract()` for every
   documented status they produce, so code and contract cannot drift apart. Each test runs in a
   transaction that is rolled back (DAMA), and the rate limiter state is reset.
+- `tests/Concurrency/` sends parallel requests to the running server (dev database, one session
+  per request: PHP serialises requests that share a session). Keep it for anything whose
+  correctness depends on locking.
 - A test that guards a security rule must be able to fail: break the rule on purpose once and
   watch the test go red before trusting it.
 
@@ -88,6 +92,8 @@ Messenger, Scheduler, RateLimiter, Workflow... Usually there is one, and
   root starts it at http://localhost:8080. Run commands in the container:
   `docker compose exec -T api php bin/console ...`, `docker compose exec -T api composer ...`.
 - There's no need to clear the cache in dev: the kernel rebuilds what changed.
+- `Dockerfile` and `docker/entrypoint.sh` are baked into the image: after changing either, run
+  `docker compose up -d --build`, or the old version keeps running.
 - When something fails, read `docker compose logs api` before changing code (Monolog is not
   installed, so logs go to stderr).
 - Makers (`bin/console make:*`) ask for missing arguments, and a
