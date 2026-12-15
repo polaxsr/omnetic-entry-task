@@ -11,6 +11,8 @@ services:
       - '127.0.0.1:8080:8080'
     volumes:
       - ./backend:/app
+      # The API contract, for contract tests and /api/docs (ADR-0005).
+      - ./docs/api:/srv/openapi:ro
     depends_on:
       db:
         condition: service_healthy
