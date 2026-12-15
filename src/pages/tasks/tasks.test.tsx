@@ -125,6 +125,39 @@ describe('task list', () => {
     expect(await screen.findByRole('heading', {name: 'Write the report'})).toBeInTheDocument();
   });
 
+  it('does not open the task on Enter in its checkbox', async () => {
+    mockAnswer.mockImplementation(answers({'GET /tasks': {data: {items: [report]}}}));
+    renderApp('/', loggedIn);
+
+    fireEvent.keyDown(await screen.findByRole('checkbox', {name: 'Complete Write the report'}), {
+      key: 'Enter',
+    });
+
+    expect(screen.getByRole('heading', {name: 'Hello Anette!'})).toBeInTheDocument();
+  });
+
+  it('marks a completed task as incomplete again', async () => {
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': {data: {items: [call]}},
+        'PATCH /tasks/ZEN00002': {data: {...call, completed: false}},
+      })
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(
+      await screen.findByRole('checkbox', {name: 'Mark Call the bank as incomplete'})
+    );
+
+    await waitFor(() =>
+      expect(mockAnswer).toHaveBeenCalledWith({
+        url: '/tasks/ZEN00002',
+        method: 'PATCH',
+        body: {completed: false},
+      })
+    );
+  });
+
   it('opens the form for a new task', async () => {
     mockAnswer.mockImplementation(answers({'GET /tasks': {data: {items: []}}}));
     renderApp('/', loggedIn);
