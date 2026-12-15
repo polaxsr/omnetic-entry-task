@@ -49,7 +49,7 @@ describe('base query', () => {
 
     await store.dispatch(api.endpoints.listTasks.initiate());
 
-    expect(store.getState().auth).toEqual({...anonymousAuth, loggedOut: false});
+    expect(store.getState().auth).toEqual({...anonymousAuth, sessionEnded: true});
   });
 
   it('renews a stale CSRF token and sends the change once more', async () => {
@@ -94,6 +94,21 @@ describe('base query', () => {
 
     expect(result.error).toMatchObject({status: 401});
     expect(store.getState().auth.status).toBe('anonymous');
+  });
+
+  it('keeps the 403 when the session check itself fails', async () => {
+    const requests = mockFetch((request) =>
+      request.url.endsWith('/auth/me')
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : problem(403, 'Forbidden')
+    );
+    const store = setupStore({auth: authenticatedAuth});
+
+    const result = await store.dispatch(api.endpoints.deleteTask.initiate('ZEN00001'));
+
+    expect(result.error).toMatchObject({status: 403});
+    expect(requests.map(path)).toEqual(['DELETE /api/tasks/ZEN00001', 'GET /api/auth/me']); // no retry
+    expect(store.getState().auth.status).toBe('authenticated');
   });
 
   it('does not renew the token for reads', async () => {

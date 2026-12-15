@@ -1,13 +1,16 @@
 import {useTranslation} from 'react-i18next';
 import {Link} from 'react-router';
 import {useLoginMutation} from '../../api/api';
+import {Alert} from '../../components/Alert';
 import {PageTitle} from '../../components/PageTitle';
 import {AuthLayout} from '../../layouts/AuthLayout';
+import {useAppSelector} from '../../store/store';
 import {CredentialsForm} from './CredentialsForm';
 
 export function LoginPage() {
   const {t} = useTranslation();
   const [login, {isLoading}] = useLoginMutation();
+  const sessionEnded = useAppSelector((state) => state.auth.sessionEnded);
 
   return (
     <AuthLayout
@@ -20,6 +23,7 @@ export function LoginPage() {
       }
     >
       <PageTitle page={t('page.login')} />
+      {sessionEnded && <Alert tone="info">{t('login.sessionEnded')}</Alert>}
       <CredentialsForm
         mode="login"
         busy={isLoading}

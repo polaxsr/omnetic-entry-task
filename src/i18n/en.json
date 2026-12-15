@@ -60,5 +60,6 @@
   "form.cancel": "Cancel",
   "form.discard": "Discard changes",
   "form.create": "Create task",
-  "form.save": "Save changes"
+  "form.save": "Save changes",
+  "login.sessionEnded": "Your session has ended. Log in again to continue."
 }

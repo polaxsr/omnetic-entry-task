@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {useTranslation} from 'react-i18next';
 import {toApiError, type ApiError} from '../../api/apiError';
+import {errorMessage} from '../errorMessage';
 import type {Credentials} from '../../api/types';
 import {Alert} from '../../components/Alert';
 import {Button} from '../../components/Button';
@@ -70,10 +71,7 @@ export function CredentialsForm({mode, submit, busy}: CredentialsFormProps) {
     if (failure === null || failure.status === 409 || Object.keys(failure.fieldErrors).length > 0) {
       return null;
     }
-    if (failure.status === null) {
-      return t('error.network');
-    }
-    return failure.message ?? t('error.unexpected');
+    return errorMessage(failure, t);
   };
 
   const message = formMessage();

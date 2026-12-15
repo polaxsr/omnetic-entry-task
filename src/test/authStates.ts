@@ -7,6 +7,12 @@ export const unknownAuth: AuthState = {
   user: null,
   csrfToken: null,
   loggedOut: false,
+  sessionEnded: false,
 };
 export const anonymousAuth: AuthState = {...unknownAuth, status: 'anonymous'};
-export const authenticatedAuth: AuthState = {status: 'authenticated', ...session, loggedOut: false};
+export const authenticatedAuth: AuthState = {
+  status: 'authenticated',
+  ...session,
+  loggedOut: false,
+  sessionEnded: false,
+};

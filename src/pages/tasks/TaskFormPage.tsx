@@ -10,6 +10,7 @@ import {Card} from '../../components/Card';
 import {TextArea, TextField} from '../../components/Field';
 import {IconButton} from '../../components/IconButton';
 import {PageTitle} from '../../components/PageTitle';
+import {errorMessage} from '../errorMessage';
 import {TaskLoadError} from './TaskLoadError';
 import styles from './Tasks.module.css';
 
@@ -49,12 +50,7 @@ function TaskForm({task}: {task?: Task}) {
 
   const titleError = missingTitle ? t('field.mandatory') : failure?.fieldErrors.title;
   const descriptionError = failure?.fieldErrors.description;
-  const formMessage =
-    failure && !titleError && !descriptionError
-      ? failure.status === null
-        ? t('error.network')
-        : (failure.message ?? t('error.unexpected'))
-      : null;
+  const formMessage = failure && !titleError && !descriptionError ? errorMessage(failure, t) : null;
 
   useEffect(() => {
     if (focusFirstError.current) {
