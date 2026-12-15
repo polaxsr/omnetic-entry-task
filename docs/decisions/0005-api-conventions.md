@@ -35,7 +35,7 @@ frontend can show each message under its field. Clients branch on `status`, neve
 | Status        | When                                                                         |
 | ------------- | ---------------------------------------------------------------------------- |
 | 200, 201, 204 | Read or update, create (with `Location`), delete or logout                   |
-| 400           | The body is not valid JSON                                                   |
+| 400           | The body is not valid JSON; for login also a missing `username`/`password`   |
 | 401           | No valid session, or wrong credentials on login                              |
 | 403           | Missing or wrong CSRF token                                                  |
 | 404           | No such task **for this user**: another user's task is reported the same way |
@@ -44,16 +44,22 @@ frontend can show each message under its field. Clients branch on `status`, neve
 | 422           | Valid JSON, invalid fields                                                   |
 | 429           | Too many login or registration attempts (`Retry-After`)                      |
 
+For operations that need a session, the first check that fails decides: `415`, then `401`,
+then `403`, then `400`/`422`, then `404`. A request without a valid session is a `401` even if
+its CSRF token is also wrong, so an expired session always leads the frontend to the login page.
+
 **Session.** Symfony's session cookie `zentask_session`: `HttpOnly` (scripts cannot read it),
 `SameSite=Lax` (not sent on cross-site POST, PATCH or DELETE), `Secure` once served over HTTPS.
-The session id is regenerated on login against session fixation. Usernames are unique
-case-insensitively and kept as typed for display.
+The session id is regenerated on login against session fixation. Usernames are kept as typed
+for display and are unique case-insensitively: a `username_canonical` column (lowercased) has a
+plain unique index, and a violation of it maps to `409`, so two simultaneous registrations of
+`Anette` and `anette` give one `201` and one `409`, never a `500`.
 
 **CSRF: a synchronizer token tied to the session.** `register`, `login` and `/api/auth/me`
 return `csrfToken`. The frontend keeps it in memory and sends it as `X-CSRF-Token` on every
-`POST`, `PATCH` and `DELETE` made inside a session; the backend compares it with the token
-stored in the session and answers `403` on a mismatch. After a page reload the frontend gets it
-again from `/api/auth/me`.
+`POST`, `PATCH` and `DELETE`. The backend compares it with the token stored in the session: no
+stored token (no session, or it expired) is a `401`, a missing or different header is a `403`.
+After a page reload the frontend gets the token again from `/api/auth/me`.
 
 The defences are layered, so no single one has to be perfect:
 
@@ -63,8 +69,32 @@ The defences are layered, so no single one has to be perfect:
 3. The token: a request without the right header fails even if the first two are bypassed, for
    example from a sibling subdomain, which counts as the same site for `SameSite`.
 
-`register` and `login` need no token, as there is no session yet; layer 2 protects them from
-login CSRF (a foreign site logging the victim into the attacker's account).
+`register` and `login` are exempt from the token by route, whatever session cookie they arrive
+with, as they create the session. Layer 2 is then their only defence against login CSRF (a
+foreign site logging the victim into the attacker's account), so it must be enforced before
+authentication, see below. A form with `enctype="text/plain"` can send a body that parses as
+JSON; only the `Content-Type` check stops it.
+
+**Where the rules are enforced.** A rule without a place in the code is not a defence, and
+several Symfony defaults would quietly bypass these:
+
+- **One `kernel.request` listener for `/api`, ordered before the security firewall** (higher
+  priority than the firewall's listener). It rejects any request with a body whose
+  `Content-Type` is not `application/json` (`415`), login and register included, and checks the
+  CSRF token on `POST`, `PATCH` and `DELETE` except login and register. Running before the
+  firewall matters twice: `json_login` would otherwise authenticate a `text/plain` body when the
+  request format is JSON, and Symfony's logout is handled by the firewall before any controller
+  runs, and its own CSRF option reads a request parameter, not our header.
+- **Request DTOs** use `#[MapRequestPayload(acceptFormat: 'json')]`, which refuses form and XML
+  bodies as a second line.
+- **`json_login`** gets its own failure handler: too many attempts
+  (`TooManyLoginAttemptsAuthenticationException`) become `429` with `Retry-After`, any other
+  failure a `401` Problem. Its default answer is `{"error": …}` with `401` for both.
+- **Logout**: a `LogoutEvent` subscriber answers `204` instead of the default redirect.
+- **Errors**: one exception subscriber turns HTTP exceptions and validation failures into
+  Problem Details, so every error has the shape above.
+- Each rule gets a test, including a `text/plain` JSON body on `/api/auth/login` answered with
+  `415`.
 
 **Same origin.** In development the Vite dev server proxies `/api` to the backend, so the
 browser sees one origin: no CORS configuration, and cookies behave as they will in production
@@ -98,5 +128,9 @@ behind one host.
   is silently dropped. A `PATCH` body with no known field at all, such as `{"complete": true}`,
   is a `422`. Rejecting unknown fields outright would be stricter, but would break clients that
   send extra fields.
+- `409` on register reveals that a username exists, which makes the vague login error (`401`
+  for an unknown user and for a wrong password alike) a courtesy rather than a protection. This is
+  accepted for a username-based signup; the `429` limit on register keeps bulk probing slow.
+- Rate limiting needs `symfony/rate-limiter`, a new dependency for phase 3.
 - No pagination yet: fine for a personal todo list, and the `items` wrapper keeps adding it
   non-breaking.

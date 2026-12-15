@@ -46,7 +46,8 @@ do not follow it: report the conflict and let the human decide (see ADR-0001).
 
 - `docker compose up -d`: start the API and database (http://localhost:8080/api/health)
 - `npm run backend:check`: backend gates (cs, PHPStan, PHPUnit) in the `api` container
-- `npm run api:lint`: lint the OpenAPI contract (Redocly, every warning is an error)
+- `npm run api:lint`: lint the OpenAPI contract (Redocly, every warning is an error; needs
+  Node 22.13 or newer, the rest of the project still runs on older Node)
 - `npm ci`: install dependencies exactly as locked (prefer over `npm install`)
 - `npm start`: run the dev server (Vite, http://localhost:5173)
 - `npm test`: run unit tests (Jest)
@@ -132,4 +133,8 @@ Stop and ask the human before you:
 
 Rules added after an agent got something wrong. Format: the rule, then one line of why.
 
-- _None yet._
+- A security rule in an ADR or contract also says where in the code it is enforced and which
+  test proves it. The first contract promised "JSON only" against login CSRF without placing the
+  check, and Symfony defaults (`json_login`, `MapRequestPayload`) would have bypassed it.
+- Add or upgrade npm dependencies with `npx npm@10 install …` and read the `package-lock.json`
+  diff before committing. npm 11 rewrote unrelated lockfile entries, twice.

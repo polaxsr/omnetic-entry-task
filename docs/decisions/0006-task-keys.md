@@ -18,14 +18,17 @@ it is not a model for the backend (the prototype is a visual reference only, see
 ## Decision
 
 **Storage.** Each user row has a counter, `last_task_number`, starting at 0 and never
-decremented. Each task stores its `number`. A unique index on `(user_id, number)` guards against
+decremented. Each task stores its `number`. Both are PostgreSQL `integer` columns: about two
+billion tasks per user. A unique index on `(user_id, number)` guards against
 any bug in the code below.
 
 **Assigning a number** happens in one transaction with the insert:
 
-1. Load the user row with a pessimistic write lock (Doctrine `LockMode::PESSIMISTIC_WRITE`,
-   which is `SELECT … FOR UPDATE` on PostgreSQL). A concurrent request for the same user waits
-   here until the first transaction ends.
+1. Re-read the user row with a pessimistic write lock: `EntityManager::find()` or `refresh()`
+   with `LockMode::PESSIMISTIC_WRITE`, which is `SELECT … FOR UPDATE` on PostgreSQL. A
+   concurrent request for the same user waits here until the first transaction ends. **Not**
+   `EntityManager::lock()`: the firewall has already loaded the user, and `lock()` takes the row
+   lock without reloading it, so the code would increment a stale counter.
 2. Increment `last_task_number` and give its value to the new task.
 3. Insert the task and commit, which releases the lock.
 
@@ -42,7 +45,9 @@ user's hundred-thousandth task would be worse than a key one character longer.
 
 **Looking a key up** parses it back to a number: it must start with the prefix and continue with
 digits only, and formatting the number again must give exactly the same string. So `ZEN1`,
-`zen00001` and `ZEN000001` match nothing and get `404`, and every task has exactly one key.
+`zen00001` and `ZEN000001` match nothing and get `404`, and every task has exactly one key. A
+number above the column's maximum (2 147 483 647) is a `404` too, decided before any query, so
+`ZEN99999999999` cannot make the database fail with an out-of-range error.
 
 ## Alternatives considered
 
@@ -65,7 +70,9 @@ digits only, and formatting the number again must give exactly the same string. 
 ## Consequences
 
 - Correct under concurrency without any database feature the brief forbids. A test fires
-  parallel create requests for one user and asserts distinct, gap-free numbers.
+  parallel create requests for one user and asserts distinct, gap-free numbers. It needs real
+  parallelism (separate processes or database connections): sequential requests in a
+  `WebTestCase` never race.
 - Creating a task locks its owner's row for the length of one short transaction.
 - Changing `TASK_KEY_PREFIX` renames every existing key, and old links stop working. Changing
   `TASK_KEY_DIGITS` reformats them the same way, though two keys never become equal. If the
