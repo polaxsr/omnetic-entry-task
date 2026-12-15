@@ -58,7 +58,9 @@ final readonly class ApiExceptionSubscriber implements EventSubscriberInterface
         if ($validation instanceof ValidationFailedException) {
             $violations = [];
             foreach ($validation->getViolations() as $violation) {
-                $violations[] = ['propertyPath' => $violation->getPropertyPath(), 'title' => (string) $violation->getMessage()];
+                // "[title]" (a validated array) and "title" (a validated object) are the same field.
+                $path = ltrim((string) preg_replace('/\[([^\]]*)\]/', '.$1', $violation->getPropertyPath()), '.');
+                $violations[] = ['propertyPath' => $path, 'title' => (string) $violation->getMessage()];
             }
             $event->setResponse(Problem::response($status, 'The request contains invalid fields.', $headers, ['violations' => $violations]));
 

@@ -21,6 +21,9 @@ if [ "$1" = 'frankenphp' ]; then
         sleep 1
     done
 
+    # Fail here, not on the first request, when TASK_KEY_PREFIX or TASK_KEY_DIGITS is invalid.
+    php bin/console app:task-key:check
+
     php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 fi
 

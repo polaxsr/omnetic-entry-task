@@ -76,7 +76,7 @@ final class OpenApiContract
             return [\sprintf('%s: media type "%s" is not documented.', $prefix, $mediaType)];
         }
 
-        $schema = self::DOCUMENT_ID.$pointer.'/content/'.self::escape($mediaType).'/schema';
+        $schema = self::DOCUMENT_ID.self::uriFragment($pointer.'/content/'.self::escape($mediaType).'/schema');
         $error = $this->validator->validate(json_decode($body, false, 512, \JSON_THROW_ON_ERROR), $schema)->error();
         if (null === $error) {
             return [];
@@ -117,6 +117,15 @@ final class OpenApiContract
         }
 
         return $node;
+    }
+
+    /**
+     * A JSON pointer used as a URI fragment must be percent-encoded (RFC 6901, section 6):
+     * "#/paths/~1api~1tasks~1{key}" is not a valid URI, "{" and "}" are not allowed there.
+     */
+    private static function uriFragment(string $pointer): string
+    {
+        return '#'.implode('/', array_map(rawurlencode(...), explode('/', substr($pointer, 1))));
     }
 
     private static function escape(string $segment): string

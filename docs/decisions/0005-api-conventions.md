@@ -45,8 +45,10 @@ frontend can show each message under its field. Clients branch on `status`, neve
 | 429           | Too many login or registration attempts (`Retry-After`)                      |
 
 For operations that need a session, the first check that fails decides: `415`, then `401`,
-then `403`, then `400`/`422`, then `404`. A request without a valid session is a `401` even if
-its CSRF token is also wrong, so an expired session always leads the frontend to the login page.
+then `403`, then `404` for a task the user does not have, then `400`/`422` for the body (amended
+in phase 4: there is no point validating a change to a task that does not exist). A request
+without a valid session is a `401` even if its CSRF token is also wrong, so an expired session
+always leads the frontend to the login page.
 
 **Session.** Symfony's session cookie `zentask_session`: `HttpOnly` (scripts cannot read it),
 `SameSite=Lax` (not sent on cross-site POST, PATCH or DELETE), `Secure` once served over HTTPS.
