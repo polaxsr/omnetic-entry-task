@@ -1,0 +1,637 @@
+openapi: 3.1.0
+info:
+  title: Zentask API
+  version: 0.1.0
+  summary: REST API of Zentask, a todo app with per-user Jira-like task keys.
+  description: |
+    The contract between the Symfony backend (`backend/`) and the React frontend. Conventions
+    (errors, auth, CSRF, status codes) are explained in ADR-0005 and task keys in ADR-0006
+    (`docs/decisions/`).
+
+    **Media type.** Requests with a body must be sent as `application/json`; anything else is
+    rejected with `415`. Successful responses are `application/json`, errors are
+    `application/problem+json` (RFC 9457). Unknown request fields are ignored.
+
+    **Session.** `register` and `login` start a session: the response sets an `HttpOnly`,
+    `SameSite=Lax` session cookie that the browser sends back automatically. Nothing is stored in
+    `localStorage`.
+
+    **CSRF.** Every state-changing request made inside a session (`POST`, `PATCH`, `DELETE`,
+    including `logout`) must carry the session's token in the `X-CSRF-Token` header. The token is
+    returned as `csrfToken` by `register`, `login` and `GET /api/auth/me`; keep it in memory and
+    fetch it again from `/api/auth/me` after a page reload.
+
+    **Ownership.** A user only ever sees their own tasks. A task that belongs to someone else is
+    reported exactly like one that does not exist: `404`.
+servers:
+  - url: /
+    description: Same origin. In development the Vite dev server proxies `/api` to the backend.
+  - url: http://localhost:8080
+    description: The backend directly, as started by `docker compose up`.
+tags:
+  - name: auth
+    description: Registration, login, logout and the current session.
+  - name: tasks
+    description: The current user's tasks, addressed by their key (e.g. `ZEN00001`).
+  - name: system
+    description: Operational endpoints.
+
+paths:
+  /api/auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Create an account and log in
+      description: |
+        Creates the user and starts a session for them, like `login` does. Usernames are unique
+        case-insensitively (`Anette` and `anette` are the same user); the username is kept as
+        typed for display.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+            example:
+              username: Anette
+              password: correct horse battery
+      responses:
+        '201':
+          description: Account created; the session cookie is set.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: The username is already taken.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: This username is already taken.
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Log in
+      description: |
+        Starts a new session. The session id is regenerated on login, so a `csrfToken` from
+        before the login is no longer valid.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Logged in; the session cookie is set.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Wrong username or password. The response does not say which one.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: Invalid username or password.
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Log out
+      description: Ends the session and expires the session cookie.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Logged out.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CsrfTokenInvalid'
+
+  /api/auth/me:
+    get:
+      tags: [auth]
+      operationId: getSession
+      summary: Get the current session
+      description: |
+        Returns the logged-in user and the session's CSRF token. The frontend calls it on start
+        to find out whether the user is logged in.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The user is logged in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/tasks:
+    get:
+      tags: [tasks]
+      operationId: listTasks
+      summary: List the current user's tasks
+      description: |
+        All tasks of the current user, ordered by key, oldest first. Not paginated yet; the
+        `items` wrapper leaves room for pagination fields without breaking clients.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The user's tasks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [tasks]
+      operationId: createTask
+      summary: Create a task
+      description: |
+        Creates an incomplete task and assigns it the user's next key. Keys are never reused,
+        even after the task holding one is deleted (ADR-0006).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+            example:
+              title: Meeting with the contributors
+              description: Agree on the first chapter outline.
+      responses:
+        '201':
+          description: Task created.
+          headers:
+            Location:
+              description: URL of the new task.
+              schema:
+                type: string
+                example: /api/tasks/ZEN00005
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CsrfTokenInvalid'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/tasks/{key}:
+    parameters:
+      - $ref: '#/components/parameters/TaskKey'
+    get:
+      tags: [tasks]
+      operationId: getTask
+      summary: Get a task
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/TaskNotFound'
+    patch:
+      tags: [tasks]
+      operationId: updateTask
+      summary: Update a task
+      description: |
+        Partial update: only the fields present in the body change. Marking a task as completed
+        or incomplete is `{"completed": true}` or `{"completed": false}`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+            examples:
+              complete:
+                summary: Mark as completed
+                value:
+                  completed: true
+              edit:
+                summary: Edit title and description
+                value:
+                  title: Lunch with Eddie
+                  description: ''
+      responses:
+        '200':
+          description: The updated task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CsrfTokenInvalid'
+        '404':
+          $ref: '#/components/responses/TaskNotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    delete:
+      tags: [tasks]
+      operationId: deleteTask
+      summary: Delete a task
+      description: Deletes the task for good. Its key is never given to another task.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Task deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CsrfTokenInvalid'
+        '404':
+          $ref: '#/components/responses/TaskNotFound'
+
+  /api/health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Health check
+      description: Reports whether the API is up and can reach the database.
+      security: []
+      responses:
+        '200':
+          description: The API and the database are up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                database: ok
+        '503':
+          description: The API is up but cannot reach the database.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: degraded
+                database: unavailable
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: zentask_session
+      description: |
+        Session cookie set by `register` and `login`: `HttpOnly`, `SameSite=Lax`, `Path=/`.
+        `Secure` is off only because local development runs over plain HTTP.
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: |
+        The session's CSRF token (`csrfToken` from `register`, `login` or `GET /api/auth/me`).
+        Required on every state-changing request made inside a session.
+
+  parameters:
+    TaskKey:
+      name: key
+      in: path
+      required: true
+      description: |
+        The task key: the configured prefix followed by the per-user number, zero-padded to the
+        configured width (ADR-0006). A key in any other form (for example `ZEN1` or `zen00001`)
+        matches no task and gets `404`.
+      schema:
+        type: string
+        maxLength: 64
+        example: ZEN00001
+
+  headers:
+    SetSessionCookie:
+      description: The session cookie (see the `sessionCookie` security scheme).
+      schema:
+        type: string
+        example: zentask_session=4f1c…; path=/; httponly; samesite=lax
+
+  schemas:
+    Credentials:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[A-Za-z0-9_.-]+$'
+          description: Letters, digits, `_`, `.` and `-`. Unique regardless of case.
+          example: Anette
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 4096
+          writeOnly: true
+          example: correct horse battery
+
+    User:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+          description: As typed at registration.
+          example: Anette
+
+    Session:
+      type: object
+      required: [user, csrfToken]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        csrfToken:
+          type: string
+          description: Send it as `X-CSRF-Token` on state-changing requests. Keep it in memory.
+          example: 9b2e5d1a7c…
+
+    Task:
+      type: object
+      required: [key, title, description, completed, createdAt, updatedAt]
+      properties:
+        key:
+          type: string
+          description: Unique per user, sequential, never reused (ADR-0006).
+          example: ZEN00001
+        title:
+          type: string
+          example: Meeting with the contributors
+        description:
+          type: string
+          description: Empty string when there is no description; never `null`.
+          example: Agree on the first chapter outline.
+        completed:
+          type: boolean
+          example: false
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-15T09:30:00+00:00'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-12-15T09:30:00+00:00'
+
+    TaskList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+
+    TaskCreate:
+      type: object
+      required: [title]
+      properties:
+        title:
+          $ref: '#/components/schemas/TaskTitle'
+        description:
+          $ref: '#/components/schemas/TaskDescription'
+          default: ''
+
+    TaskUpdate:
+      type: object
+      minProperties: 1
+      description: |
+        Fields that are left out keep their value. A body with none of these fields (only unknown
+        ones, such as `{"complete": true}`) is rejected with `422`.
+      properties:
+        title:
+          $ref: '#/components/schemas/TaskTitle'
+        description:
+          $ref: '#/components/schemas/TaskDescription'
+        completed:
+          type: boolean
+
+    TaskTitle:
+      type: string
+      minLength: 1
+      maxLength: 255
+      description: Leading and trailing whitespace is trimmed; must not be empty after trimming.
+      example: Meeting with the contributors
+
+    TaskDescription:
+      type: string
+      maxLength: 10000
+      description: Leading and trailing whitespace is trimmed; send `''` to clear it.
+      example: Agree on the first chapter outline.
+
+    Health:
+      type: object
+      required: [status, database]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        database:
+          type: string
+          enum: [ok, unavailable]
+
+    Problem:
+      type: object
+      description: |
+        An error, as RFC 9457 Problem Details. Clients branch on `status`; `title` and `detail`
+        are for people and may change.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Identifies the problem type; `about:blank` when the status says it all.
+          example: about:blank
+        title:
+          type: string
+          example: Not Found
+        status:
+          type: integer
+          example: 404
+        detail:
+          type: string
+          example: Task not found.
+
+    ValidationProblem:
+      description: A `Problem` with one entry per invalid field.
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [violations]
+          properties:
+            violations:
+              type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/Violation'
+
+    Violation:
+      type: object
+      required: [propertyPath, title]
+      properties:
+        propertyPath:
+          type: string
+          description: The request field, e.g. `title`. Empty for errors about the whole body.
+          example: title
+        title:
+          type: string
+          description: Message to show next to the field.
+          example: This value should not be blank.
+
+  responses:
+    BadRequest:
+      description: The body is not valid JSON.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: The request body is not valid JSON.
+    Unauthorized:
+      description: No valid session. The client should show the login page.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Log in to continue.
+    CsrfTokenInvalid:
+      description: The `X-CSRF-Token` header is missing or does not match the session.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Forbidden
+            status: 403
+            detail: Invalid CSRF token.
+    TaskNotFound:
+      description: The current user has no task with this key (it may belong to someone else).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: Task not found.
+    UnsupportedMediaType:
+      description: The request body is not sent as `application/json`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Unsupported Media Type
+            status: 415
+            detail: Send the request body as application/json.
+    ValidationFailed:
+      description: The body is valid JSON but some fields are invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+          example:
+            type: about:blank
+            title: Unprocessable Content
+            status: 422
+            detail: 'title: This value should not be blank.'
+            violations:
+              - propertyPath: title
+                title: This value should not be blank.
+    TooManyRequests:
+      description: Too many attempts from this client; try again later.
+      headers:
+        Retry-After:
+          description: Seconds to wait before the next attempt.
+          schema:
+            type: integer
+            example: 60
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Too Many Requests
+            status: 429
+            detail: Too many attempts. Try again in a minute.
