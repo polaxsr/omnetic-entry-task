@@ -50,6 +50,12 @@
   box-shadow: var(--shadows-menu);
 }
 
+/* The account trigger's negative margin makes the root shorter than the trigger; keep the same
+   gap below it as below the row buttons. */
+.custom + .menu {
+  top: calc(100% + 2 * var(--spacing-1));
+}
+
 .item {
   display: block;
   width: 100%;

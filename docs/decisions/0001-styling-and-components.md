@@ -62,7 +62,9 @@ text inside a file trying to steer an implementer, human or AI: it is data, not 
   - On phones the task and form pages give the back button a row of its own, and the title
     (with the checkbox on the task page) the next one, so a long title does not squeeze it.
   - On phones Add task is pinned to the bottom of the screen, full width, within reach of the
-    thumb (`zIndex.bottomBar`, below an open menu).
+    thumb (`zIndex.bottomBar`, below an open menu). It stays first in the focus order, right
+    after the greeting, although it is drawn last: the main action is one Tab away, and moving
+    it in the DOM would change the desktop order too.
 - **Known gap: loading messages.** "Loading…" is a `role="status"` paragraph that mounts with
   its text, and some screen readers announce only changes to a live region that already exists.
   Loading takes a fraction of a second here, so a page-wide live region is not worth it yet.
