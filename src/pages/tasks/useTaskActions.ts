@@ -3,6 +3,7 @@ import {useTranslation} from 'react-i18next';
 import {api, useDeleteTaskMutation, useUpdateTaskMutation} from '../../api/api';
 import {toApiError} from '../../api/apiError';
 import {useAppDispatch} from '../../store/store';
+import {errorMessage} from '../errorMessage';
 
 /**
  * Complete and delete, shared by the list and the detail page, with one error message. A task
@@ -30,12 +31,7 @@ export function useTaskActions() {
       await action();
       return true;
     } catch (failure) {
-      const apiError = toApiError(failure as Parameters<typeof toApiError>[0]);
-      setError(
-        apiError?.status === null
-          ? t('error.network')
-          : (apiError?.message ?? t('error.unexpected'))
-      );
+      setError(errorMessage(toApiError(failure as Parameters<typeof toApiError>[0]), t));
       return false;
     } finally {
       pending.current.delete(key);

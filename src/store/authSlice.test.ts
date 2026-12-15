@@ -52,6 +52,23 @@ describe('auth state', () => {
     expect(store.getState().auth).toEqual({...authenticatedAuth, csrfToken: 'token-2'});
   });
 
+  it('ignores a late session check that names another user', async () => {
+    let answerSessionCheck: (response: Response) => void = () => undefined;
+    mockFetch((request) =>
+      request.url.endsWith('/auth/me')
+        ? new Promise<Response>((resolve) => (answerSessionCheck = resolve))
+        : json(200, {...session, csrfToken: 'token-2'})
+    );
+    const store = setupStore({auth: anonymousAuth});
+    const sessionCheck = store.dispatch(api.endpoints.getSession.initiate());
+
+    await store.dispatch(api.endpoints.login.initiate({username: 'Anette', password: 'secret'}));
+    answerSessionCheck(json(200, {user: {username: 'Bob'}, csrfToken: 'token-bob'}));
+    await sessionCheck;
+
+    expect(store.getState().auth).toEqual({...authenticatedAuth, csrfToken: 'token-2'});
+  });
+
   it('stays anonymous after a failed login', async () => {
     mockFetch(() => problem(401, 'Unauthorized', {detail: 'Invalid username or password.'}));
     const store = setupStore({auth: anonymousAuth});

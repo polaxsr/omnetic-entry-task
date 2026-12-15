@@ -96,6 +96,20 @@ describe('base query', () => {
     expect(store.getState().auth.status).toBe('anonymous');
   });
 
+  it('keeps the 403 when the session check itself fails', async () => {
+    mockFetch((request) =>
+      request.url.endsWith('/auth/me')
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : problem(403, 'Forbidden')
+    );
+    const store = setupStore({auth: authenticatedAuth});
+
+    const result = await store.dispatch(api.endpoints.deleteTask.initiate('ZEN00001'));
+
+    expect(result.error).toMatchObject({status: 403});
+    expect(store.getState().auth.status).toBe('authenticated');
+  });
+
   it('does not renew the token for reads', async () => {
     const requests = mockFetch(() => problem(403, 'Forbidden'));
     const store = setupStore({auth: authenticatedAuth});
