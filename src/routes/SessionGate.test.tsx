@@ -45,7 +45,7 @@ describe('opening the app', () => {
     mockAnswer.mockResolvedValue(unauthorized);
     renderApp('/tasks/new');
 
-    expect(await heading()).toBe('Log in');
+    expect(await heading()).toBe('It’s good to have you back!');
     expect(mockAnswer).toHaveBeenCalledWith('/auth/me');
   });
 

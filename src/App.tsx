@@ -8,11 +8,8 @@ function App() {
 
   return (
     <>
-      <Helmet
-        titleTemplate={`%s - ${t('app.title')}`}
-        defaultTitle={t('app.title')}
-        htmlAttributes={{lang: i18n.language}}
-      >
+      {/* No title here: each page sets the whole title with PageTitle; index.html has the default. */}
+      <Helmet htmlAttributes={{lang: i18n.language}}>
         <meta name="description" content={t('app.description')} />
       </Helmet>
 

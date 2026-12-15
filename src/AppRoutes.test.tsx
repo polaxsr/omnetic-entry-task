@@ -45,13 +45,13 @@ describe('routes', () => {
 
   it('sends a visitor without a session to the login page, remembering the page', () => {
     renderAt('/tasks/new?from=menu', anonymousAuth);
-    expect(heading()).toBe('Log in');
+    expect(heading()).toBe('It’s good to have you back!');
     expect(where()).toEqual(['/login', {from: '/tasks/new?from=menu'}]);
   });
 
   it('also while the session is still unknown', () => {
     renderAt('/tasks/new', unknownAuth);
-    expect(heading()).toBe('Log in');
+    expect(heading()).toBe('It’s good to have you back!');
   });
 
   it('forgets the page after Log out, so the next user starts on their task list', () => {
@@ -61,7 +61,7 @@ describe('routes', () => {
 
   it('lets a visitor without a session register', () => {
     renderAt('/register', anonymousAuth);
-    expect(heading()).toBe('Register');
+    expect(heading()).toBe('Create your account!');
   });
 
   it('takes a logged-in user away from the login page', () => {

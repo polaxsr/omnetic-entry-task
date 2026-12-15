@@ -1,0 +1,50 @@
+.page {
+  max-width: var(--sizes-page);
+  margin: 0 auto;
+  padding: 0 var(--spacing-4) var(--spacing-12);
+}
+
+.narrow {
+  /* The card itself is as wide as the prototype's; the page padding comes on top. */
+  max-width: calc(var(--sizes-narrow-page) + 2 * var(--spacing-4));
+  padding-top: var(--spacing-12);
+}
+
+.logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--spacing-6);
+}
+
+.logo img {
+  height: 32px;
+  width: auto;
+}
+
+.title {
+  font-size: var(--font-sizes-heading-3);
+  font-weight: var(--font-weights-heading-1);
+  overflow-wrap: anywhere;
+}
+
+.intro {
+  margin: var(--spacing-2) 0 var(--spacing-6);
+  font-size: var(--font-sizes-text-small);
+  color: var(--colors-text-secondary);
+}
+
+.footer {
+  margin-top: var(--spacing-4);
+  font-size: var(--font-sizes-text-small);
+  color: var(--colors-text-secondary);
+  text-align: center;
+}
+
+.footer a {
+  color: var(--colors-fill-brand);
+  font-weight: var(--font-weights-text-alternative);
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
