@@ -3,6 +3,7 @@ import {
   useState,
   type InputHTMLAttributes,
   type ReactNode,
+  type Ref,
   type TextareaHTMLAttributes,
 } from 'react';
 import {useTranslation} from 'react-i18next';
@@ -54,7 +55,8 @@ function a11y(id: string, error: string | undefined, required: boolean | undefin
   };
 }
 
-type TextFieldProps = CommonProps & Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'required'>;
+type TextFieldProps = CommonProps &
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'required'> & {ref?: Ref<HTMLInputElement>};
 
 /** A text input. With `type="password"`, an eye button shows and hides the value. */
 export function TextField({label, error, required, type = 'text', ...props}: TextFieldProps) {
@@ -75,7 +77,6 @@ export function TextField({label, error, required, type = 'text', ...props}: Tex
         <IconButton
           icon={revealed ? 'hide' : 'show'}
           label={t(revealed ? 'field.hidePassword' : 'field.showPassword')}
-          aria-pressed={revealed}
           onClick={() => setRevealed(!revealed)}
           className={styles.reveal}
         />

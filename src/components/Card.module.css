@@ -5,6 +5,7 @@
   box-shadow: var(--shadows-card);
 }
 
+/* 480px: breakpoints.mobile in tokens.ts. */
 @media (max-width: 480px) {
   .card {
     padding: var(--spacing-4);

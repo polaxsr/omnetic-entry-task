@@ -89,6 +89,24 @@ describe('Menu', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('never passes the keys it handles to the row around it', () => {
+    const rowKey = jest.fn();
+    render(
+      <div onKeyDown={rowKey}>
+        <Menu label="Actions" items={[{label: 'Complete', onSelect: jest.fn()}]} />
+      </div>
+    );
+    const trigger = screen.getByRole('button', {name: 'Actions'});
+
+    fireEvent.keyDown(trigger, {key: 'Enter'});
+    fireEvent.keyDown(trigger, {key: ' '});
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole('menu'), {key: 'ArrowDown'});
+    fireEvent.keyDown(screen.getByRole('menu'), {key: 'Escape'});
+
+    expect(rowKey).not.toHaveBeenCalled();
+  });
+
   it('never passes its clicks to the row around it, which would open the task', () => {
     const {trigger, openRow} = renderMenu();
 

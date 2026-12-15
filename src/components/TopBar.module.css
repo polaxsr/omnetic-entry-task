@@ -7,7 +7,7 @@
 
 .logo img {
   display: block;
-  height: 28px;
+  height: var(--sizes-logo);
   width: auto;
 }
 

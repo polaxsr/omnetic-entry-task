@@ -39,8 +39,8 @@
   position: absolute;
   top: calc(100% + var(--spacing-1));
   right: 0;
-  z-index: 5;
-  min-width: 150px;
+  z-index: var(--z-index-menu);
+  min-width: var(--sizes-menu-min-width);
   padding: var(--spacing-1);
   border-radius: var(--radii-menu);
   background: var(--colors-fill-white);
@@ -59,10 +59,14 @@
   white-space: nowrap;
 }
 
-.item:hover,
+.item:hover {
+  background: var(--colors-fill-gray);
+}
+
 .item:focus-visible {
   outline: none;
   background: var(--colors-fill-gray);
+  box-shadow: var(--shadows-focus-inset);
 }
 
 .danger {

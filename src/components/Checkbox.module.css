@@ -10,7 +10,7 @@
   position: absolute;
   inset: 0;
   margin: 0;
-  opacity: 0;
+  opacity: 0; /* the real input stays clickable but invisible */
   cursor: pointer;
 }
 
@@ -19,7 +19,8 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  border: 1.5px solid var(--colors-border-gray);
+  /* Darker than the prototype's border.gray, as for fields (ADR-0001). */
+  border: var(--borders-checkbox) solid var(--colors-text-tertiary);
   border-radius: var(--radii-round);
   background: var(--colors-fill-white);
   color: var(--colors-text-white);
@@ -36,5 +37,5 @@
 }
 
 .input:disabled + .box {
-  opacity: 0.6;
+  opacity: var(--opacity-disabled);
 }

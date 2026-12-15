@@ -17,7 +17,8 @@
 .box {
   display: flex;
   align-items: center;
-  border: 1px solid var(--colors-border-gray);
+  /* Darker than the prototype's border.gray (1.6:1), for WCAG 1.4.11's 3:1 (ADR-0001). */
+  border: var(--borders-thin) solid var(--colors-text-tertiary);
   border-radius: var(--radii-input);
   background: var(--colors-fill-white);
 }
@@ -36,13 +37,13 @@
   border: 0;
   outline: 0;
   background: none;
-  padding: 10px var(--spacing-3);
+  padding: var(--spacing-control) var(--spacing-3);
   font-size: var(--font-sizes-text-small);
   color: var(--colors-text-primary);
 }
 
 .multiline {
-  min-height: 96px;
+  min-height: var(--sizes-textarea-min-height);
   resize: vertical;
 }
 

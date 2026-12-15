@@ -1,22 +1,15 @@
-import {Helmet} from 'react-helmet-async';
-import {useTranslation} from 'react-i18next';
 import {AppRoutes} from './AppRoutes';
 import {SessionGate} from './routes/SessionGate';
 
+/**
+ * The page's description and default title are in index.html; each page sets its own title with
+ * PageTitle, and i18n.ts keeps <html lang> in step with the language.
+ */
 function App() {
-  const {i18n, t} = useTranslation();
-
   return (
-    <>
-      {/* No title here: each page sets the whole title with PageTitle; index.html has the default. */}
-      <Helmet htmlAttributes={{lang: i18n.language}}>
-        <meta name="description" content={t('app.description')} />
-      </Helmet>
-
-      <SessionGate>
-        <AppRoutes />
-      </SessionGate>
-    </>
+    <SessionGate>
+      <AppRoutes />
+    </SessionGate>
   );
 }
 

@@ -1,14 +1,17 @@
 import {
+  borders,
   colors,
   fontFamily,
   fontFamilyMono,
   fontSizes,
   fontWeights,
   lineHeight,
+  opacity,
   radii,
   shadows,
   sizes,
   spacing,
+  zIndex,
 } from './tokens';
 
 type TokenTree = {readonly [key: string]: string | number | TokenTree};
@@ -35,8 +38,11 @@ export const tokenVariables = toCssVariables({
   fontSizes,
   fontWeights,
   lineHeight,
+  opacity,
   radii,
   shadows,
   sizes,
   spacing,
+  borders,
+  zIndex,
 });

@@ -32,6 +32,15 @@ describe('login page', () => {
     expect(mockAnswer).not.toHaveBeenCalled();
   });
 
+  it('moves focus to the first empty field, so its message is read out', () => {
+    renderApp('/login', {auth: anonymousAuth});
+    type('Username', 'Anette');
+
+    submit('Log in');
+
+    expect(screen.getByLabelText('Password')).toHaveFocus();
+  });
+
   it('logs in and opens the page asked for', async () => {
     mockAnswer.mockImplementation(answers({'POST /auth/login': {data: session}}));
     renderApp('/login', {auth: anonymousAuth});
@@ -92,15 +101,21 @@ describe('login page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('We can’t reach Zentask right now.');
   });
 
-  it('disables the button while logging in', async () => {
+  it('sends one request however often the user submits, and keeps focus on the button', async () => {
     mockAnswer.mockImplementation(answers({'POST /auth/login': new Promise(() => undefined)}));
     renderApp('/login', {auth: anonymousAuth});
-
     type('Username', 'Anette');
     type('Password', 'secret');
-    submit('Log in');
+    const button = screen.getByRole('button', {name: 'Log in'});
+    button.focus();
 
-    await waitFor(() => expect(screen.getByRole('button', {name: 'Log in'})).toBeDisabled());
+    submit('Log in');
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    submit('Log in');
+    fireEvent.submit(button.closest('form') as HTMLFormElement); // Enter in a field
+
+    expect(mockAnswer).toHaveBeenCalledTimes(1);
+    expect(button).toHaveFocus();
   });
 
   it('links to the register page', () => {
@@ -174,5 +189,6 @@ describe('register page', () => {
         'This username is already taken.'
       )
     );
+    expect(screen.getByLabelText('Username')).toHaveFocus();
   });
 });

@@ -3,7 +3,9 @@ import '../i18n/i18n';
 import {TextArea, TextField} from './Field';
 
 describe('TextField', () => {
-  it('is labelled, and marks a required field without reading out the asterisk', () => {
+  // The asterisk itself is CSS (stubbed in Jest); its absence from the accessible name, thanks to
+  // `content: '* ' / ''`, was checked in Chrome's accessibility tree.
+  it('is labelled and marked as required', () => {
     render(<TextField label="Username" required />);
 
     const input = screen.getByLabelText('Username');

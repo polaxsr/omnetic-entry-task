@@ -1,5 +1,4 @@
 import {render, screen} from '@testing-library/react';
-import {HelmetProvider} from 'react-helmet-async';
 import {Provider} from 'react-redux';
 import {MemoryRouter, useLocation} from 'react-router';
 import {AppRoutes} from './AppRoutes';
@@ -19,12 +18,10 @@ function Where() {
 function renderAt(path: Entry, auth: AuthState) {
   render(
     <Provider store={setupStore({auth})}>
-      <HelmetProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <AppRoutes />
-          <Where />
-        </MemoryRouter>
-      </HelmetProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+        <Where />
+      </MemoryRouter>
     </Provider>
   );
 }

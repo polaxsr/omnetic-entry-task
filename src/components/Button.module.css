@@ -5,7 +5,7 @@
   gap: var(--spacing-2);
   border: 0;
   border-radius: var(--radii-button);
-  padding: 10px var(--spacing-5);
+  padding: var(--spacing-control) var(--spacing-5);
   font-size: var(--font-sizes-text-small);
   font-weight: var(--font-weights-text-alternative);
   white-space: nowrap;
@@ -16,9 +16,10 @@
   box-shadow: var(--shadows-focus);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   cursor: default;
-  opacity: 0.6;
+  opacity: var(--opacity-disabled);
 }
 
 .primary {
@@ -26,7 +27,7 @@
   color: var(--colors-text-white);
 }
 
-.primary:hover:not(:disabled) {
+.primary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--colors-fill-brand-hover);
 }
 
@@ -40,8 +41,8 @@
   color: var(--colors-text-danger);
 }
 
-.ghost:hover:not(:disabled),
-.danger:hover:not(:disabled) {
+.ghost:hover:not(:disabled, [aria-disabled='true']),
+.danger:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--colors-fill-gray-hover);
 }
 
@@ -49,8 +50,9 @@
   width: 100%;
 }
 
+/* 480px: breakpoints.mobile in tokens.ts (media queries cannot read CSS variables). */
 @media (max-width: 480px) {
-  .button {
+  .stretchOnMobile {
     width: 100%;
   }
 }

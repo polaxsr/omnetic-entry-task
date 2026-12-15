@@ -73,11 +73,14 @@ export function Menu({label, items, children, className}: MenuProps) {
         break;
       case 'Tab':
         setOpen(false);
+        event.stopPropagation();
         return;
       default:
         return;
     }
+    // Handled here: a task row around the menu must not open or close on these keys.
     event.preventDefault();
+    event.stopPropagation();
   };
 
   return (
@@ -95,6 +98,12 @@ export function Menu({label, items, children, className}: MenuProps) {
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen(!open)}
+        onKeyDown={(event) => {
+          // Enter and Space press this button; they must not also open the row around it.
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.stopPropagation();
+          }
+        }}
       >
         {children ?? <Icon name="more" />}
       </button>

@@ -61,7 +61,9 @@ export const radii = {
 export const shadows = {
   card: '0 1px 2px rgba(0, 17, 65, 0.05)',
   menu: '0 4px 16px rgba(0, 17, 65, 0.18)',
-  focus: '0 0 0 3px rgba(15, 98, 254, 0.35)',
+  // Opaque, so it stands out on white, grey and brand-blue surfaces alike (WCAG 1.4.11).
+  focus: '0 0 0 2px #FFFFFF, 0 0 0 4px #0F62FE',
+  focusInset: 'inset 0 0 0 2px #0F62FE',
 } as const;
 
 export const spacing = {
@@ -72,6 +74,8 @@ export const spacing = {
   5: '20px',
   6: '24px',
   12: '48px',
+  /** Vertical padding of buttons and inputs. */
+  control: '10px',
 } as const;
 
 export const sizes = {
@@ -81,4 +85,30 @@ export const sizes = {
   control: '28px',
   avatar: '24px',
   checkbox: '20px',
+  logo: '28px',
+  logoLarge: '32px',
+  illustration: '150px',
+  menuMinWidth: '150px',
+  textareaMinHeight: '96px',
+} as const;
+
+export const borders = {
+  thin: '1px',
+  checkbox: '1.5px',
+} as const;
+
+export const opacity = {
+  disabled: 0.6,
+} as const;
+
+export const zIndex = {
+  menu: 5,
+} as const;
+
+/**
+ * Not a CSS variable: media queries cannot read custom properties, so CSS Modules repeat this
+ * value in `@media (max-width: 480px)`.
+ */
+export const breakpoints = {
+  mobile: '480px',
 } as const;

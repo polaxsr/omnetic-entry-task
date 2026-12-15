@@ -1,5 +1,4 @@
 import {render} from '@testing-library/react';
-import {HelmetProvider} from 'react-helmet-async';
 import {Provider} from 'react-redux';
 import {MemoryRouter} from 'react-router';
 import App from '../App';
@@ -44,11 +43,9 @@ export function renderApp(path: string, preloadedState?: Partial<RootState>) {
   const store = setupStore(preloadedState);
   render(
     <Provider store={store}>
-      <HelmetProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <App />
-        </MemoryRouter>
-      </HelmetProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
     </Provider>
   );
   return store;
