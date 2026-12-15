@@ -30,6 +30,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
+    /** The number of the user's latest task; never decremented, so keys are never reused (ADR-0006). */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $lastTaskNumber = 0;
+
     public function __construct(
         #[ORM\Column(length: 32)]
         private string $username,
@@ -78,6 +82,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getRoles(): array
     {
         return ['ROLE_USER'];
+    }
+
+    /**
+     * Hands out the next task number. Call it only on a row locked for update in the creating
+     * transaction (TaskCreator), or two requests can get the same number.
+     */
+    public function takeNextTaskNumber(): int
+    {
+        return ++$this->lastTaskNumber;
     }
 
     public function getCreatedAt(): \DateTimeImmutable
