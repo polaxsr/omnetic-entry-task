@@ -45,12 +45,12 @@ With the backend running, the same file is served at:
 
 In short:
 
-- **Auth.** Cookie session: `POST /api/auth/register`, `POST /api/auth/login`, `POST
-  /api/auth/logout`, `GET /api/auth/me`. The session cookie is `HttpOnly` and `SameSite=Lax`. Every
-  state-changing request except login and register needs the session's CSRF token (returned by
-  register, login and `me`) in an `X-CSRF-Token` header. Login and register accept only
-  `application/json` bodies (415 otherwise), which is their CSRF defence (ADR-0005). Nothing goes to
-  `localStorage`: the frontend keeps the CSRF token in memory.
+- **Auth.** Cookie session: `POST /api/auth/register`, `POST /api/auth/login`,
+  `POST /api/auth/logout`, `GET /api/auth/me`. The session cookie is `HttpOnly` and
+  `SameSite=Lax`. Every state-changing request except login and register needs the session's
+  CSRF token (returned by register, login and `me`) in an `X-CSRF-Token` header. Login and
+  register accept only `application/json` bodies (415 otherwise), which is their CSRF defence
+  (ADR-0005). Nothing goes to `localStorage`: the frontend keeps the CSRF token in memory.
 - **Tasks.** `GET`/`POST /api/tasks`, `GET`/`PATCH`/`DELETE /api/tasks/{key}`. Complete and
   incomplete are a `PATCH` of `completed`. Another user's task answers 404, never 403, so keys
   do not leak.
