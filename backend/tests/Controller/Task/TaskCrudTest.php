@@ -148,6 +148,83 @@ final class TaskCrudTest extends TaskTestCase
         self::assertSame('First', $this->json($this->send('GET', '/api/tasks/ZEN00001'))['title']);
     }
 
+    public function testAPatchToAMissingTaskIsNotFoundBeforeTheBodyIsChecked(): void
+    {
+        // ADR-0005: for PATCH, 404 comes before 400/422; there is nothing to validate a change for.
+        $this->assertStatus(404, $this->send('PATCH', '/api/tasks/ZEN00099', ['title' => '']));
+        $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
+        $this->assertStatus(404, $this->send('PATCH', '/api/tasks/ZEN00099', '{not json'));
+    }
+
+    public function testRejectsInvalidJsonInAnUpdate(): void
+    {
+        $this->createTask('First');
+
+        $this->assertStatus(400, $this->send('PATCH', '/api/tasks/ZEN00001', '{not json'));
+        $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
+    }
+
+    public function testUpdatesOnlyTheDescription(): void
+    {
+        $this->createTask('First', 'Old.');
+
+        $task = $this->json($this->send('PATCH', '/api/tasks/ZEN00001', ['description' => '  New.  ']));
+
+        self::assertSame('First', $task['title']);
+        self::assertSame('New.', $task['description']);
+        self::assertFalse($task['completed']);
+    }
+
+    public function testAnUpdateTrimsAndLimitsLikeCreate(): void
+    {
+        $this->createTask('First');
+
+        self::assertSame('Renamed', $this->json($this->send('PATCH', '/api/tasks/ZEN00001', ['title' => "  Renamed\n"]))['title']);
+        $this->assertStatus(422, $this->send('PATCH', '/api/tasks/ZEN00001', ['title' => '   ']));
+        $this->assertStatus(422, $this->send('PATCH', '/api/tasks/ZEN00001', ['title' => str_repeat('a', 256)]));
+        $this->assertStatus(422, $this->send('PATCH', '/api/tasks/ZEN00001', ['description' => str_repeat('a', 10001)]));
+        $this->assertStatus(200, $this->send('PATCH', '/api/tasks/ZEN00001', ['title' => str_repeat('é', 255), 'description' => str_repeat('é', 10000)]));
+    }
+
+    public function testLimitsCountCharactersNotBytes(): void
+    {
+        $this->assertStatus(201, $this->send('POST', '/api/tasks', ['title' => str_repeat('é', 255), 'description' => str_repeat('é', 10000)]));
+        $this->assertStatus(422, $this->send('POST', '/api/tasks', ['title' => str_repeat('é', 256)]));
+    }
+
+    public function testAnUpdateMovesUpdatedAtButNotCreatedAt(): void
+    {
+        $created = $this->createTask('First');
+        sleep(1); // timestamps have whole seconds
+
+        $updated = $this->json($this->send('PATCH', '/api/tasks/ZEN00001', ['completed' => true]));
+
+        self::assertSame($created['createdAt'], $updated['createdAt']);
+        self::assertIsString($created['updatedAt']);
+        self::assertIsString($updated['updatedAt']);
+        self::assertGreaterThan(new \DateTimeImmutable($created['updatedAt']), new \DateTimeImmutable($updated['updatedAt']));
+    }
+
+    public function testTrimsUnicodeWhitespace(): void
+    {
+        self::assertSame('Hi', $this->createTask("\u{2003}Hi\u{00A0}")['title']);
+        $this->assertStatus(422, $this->send('POST', '/api/tasks', ['title' => "\u{00A0}"]));
+    }
+
+    public function testRejectsControlCharacters(): void
+    {
+        // PostgreSQL would silently cut a text off at a NUL byte.
+        $this->assertStatus(422, $this->send('POST', '/api/tasks', ['title' => "a\u{0000}b"]));
+        $this->assertMatchesContract('POST', '/api/tasks');
+        $this->assertStatus(422, $this->send('POST', '/api/tasks', ['title' => 'Ok', 'description' => "a\u{0007}b"]));
+
+        $this->createTask('First');
+        $this->assertStatus(422, $this->send('PATCH', '/api/tasks/ZEN00001', ['title' => "a\u{0000}b"]));
+
+        // Line breaks and tabs are ordinary text in a description.
+        self::assertSame("Line one\n\tLine two", $this->createTask('Second', "Line one\n\tLine two")['description']);
+    }
+
     public function testAMalformedKeyIsNotFound(): void
     {
         $this->createTask('First');

@@ -33,13 +33,15 @@ final readonly class UpdateTaskRequest
                     'title' => new Assert\Optional(new Assert\Sequentially([
                         new Assert\NotNull(),
                         new Assert\Type('string'),
-                        new Assert\NotBlank(normalizer: 'trim'),
-                        new Assert\Length(max: 255, normalizer: 'trim'),
+                        new Assert\NotBlank(normalizer: Text::trim(...)),
+                        new Assert\Length(max: 255, normalizer: Text::trim(...)),
+                        new Assert\Regex(pattern: Text::NO_CONTROL_CHARACTERS, message: 'Remove control characters.'),
                     ])),
                     'description' => new Assert\Optional(new Assert\Sequentially([
                         new Assert\NotNull(),
                         new Assert\Type('string'),
-                        new Assert\Length(max: 10000, normalizer: 'trim'),
+                        new Assert\Length(max: 10000, normalizer: Text::trim(...)),
+                        new Assert\Regex(pattern: Text::NO_CONTROL_CHARACTERS, message: 'Remove control characters.'),
                     ])),
                     'completed' => new Assert\Optional(new Assert\Sequentially([
                         new Assert\NotNull(),
@@ -64,8 +66,8 @@ final readonly class UpdateTaskRequest
         $completed = $data['completed'] ?? null;
 
         return new self(
-            \is_string($title) ? trim($title) : null,
-            \is_string($description) ? trim($description) : null,
+            \is_string($title) ? Text::trim($title) : null,
+            \is_string($description) ? Text::trim($description) : null,
             \is_bool($completed) ? $completed : null,
         );
     }

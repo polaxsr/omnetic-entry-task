@@ -515,13 +515,17 @@ components:
       type: string
       minLength: 1
       maxLength: 255
-      description: Leading and trailing whitespace is trimmed; must not be empty after trimming.
+      description: |
+        Leading and trailing whitespace (Unicode spaces included) is trimmed; must not be empty
+        after trimming. Control characters other than tab and line breaks are rejected (`422`).
       example: Meeting with the contributors
 
     TaskDescription:
       type: string
       maxLength: 10000
-      description: Leading and trailing whitespace is trimmed; send `''` to clear it.
+      description: |
+        Leading and trailing whitespace (Unicode spaces included) is trimmed; send `''` to clear
+        it. Control characters other than tab and line breaks are rejected (`422`).
       example: Agree on the first chapter outline.
 
     Health:

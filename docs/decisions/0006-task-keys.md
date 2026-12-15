@@ -41,7 +41,9 @@ prefix and width come from the environment, `TASK_KEY_PREFIX` (default `ZEN`, up
 and `TASK_KEY_DIGITS` (default `5`); an invalid value fails at startup.
 
 **Width is a minimum, not a limit.** After `ZEN99999` comes `ZEN100000`. Refusing to create the
-user's hundred-thousandth task would be worse than a key one character longer.
+user's hundred-thousandth task would be worse than a key one character longer. The counter
+itself ends at the `integer` maximum (2 147 483 647): a user's next create after that fails with
+a `500`. Unreachable for a todo list, so not handled further.
 
 **Looking a key up** parses it back to a number: it must start with the prefix and continue with
 digits only, and formatting the number again must give exactly the same string. So `ZEN1`,

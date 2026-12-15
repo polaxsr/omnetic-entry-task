@@ -11,14 +11,16 @@ final readonly class CreateTaskRequest
 {
     #[Assert\NotBlank]
     #[Assert\Length(max: 255)]
+    #[Assert\Regex(pattern: Text::NO_CONTROL_CHARACTERS, message: 'Remove control characters.')]
     public string $title;
 
     #[Assert\Length(max: 10000)]
+    #[Assert\Regex(pattern: Text::NO_CONTROL_CHARACTERS, message: 'Remove control characters.')]
     public string $description;
 
     public function __construct(string $title = '', string $description = '')
     {
-        $this->title = trim($title);
-        $this->description = trim($description);
+        $this->title = Text::trim($title);
+        $this->description = Text::trim($description);
     }
 }

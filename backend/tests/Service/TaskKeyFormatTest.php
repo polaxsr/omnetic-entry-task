@@ -75,6 +75,7 @@ final class TaskKeyFormatTest extends TestCase
     public static function invalidConfig(): iterable
     {
         yield 'empty prefix' => ['', 5];
+        yield 'trailing newline' => ["ZEN\n", 5];
         yield 'lowercase prefix' => ['zen', 5];
         yield 'digits in prefix' => ['ZEN1', 5];
         yield 'prefix too long' => ['ABCDEFGHIJK', 5];

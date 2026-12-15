@@ -35,8 +35,13 @@ final class TaskKeyConcurrencyTest extends TestCase
         // Created directly, not through /register: its rate limit would trip on repeated runs.
         $this->database = $this->connectToDevelopmentDatabase();
         $this->username = 'concurrency_'.bin2hex(random_bytes(4));
-        $this->database->prepare('INSERT INTO users (username, username_canonical, password, created_at, last_task_number) VALUES (?, ?, ?, NOW(), 0)')
-            ->execute([$this->username, $this->username, password_hash(self::PASSWORD, \PASSWORD_BCRYPT)]);
+        try {
+            $this->database->prepare('INSERT INTO users (username, username_canonical, password, created_at, last_task_number) VALUES (?, ?, ?, NOW(), 0)')
+                ->execute([$this->username, $this->username, password_hash(self::PASSWORD, \PASSWORD_BCRYPT)]);
+        } catch (\PDOException $exception) {
+            $this->database = null;
+            self::markTestSkipped('The development database is not migrated: '.$exception->getMessage());
+        }
     }
 
     protected function tearDown(): void
@@ -77,9 +82,16 @@ final class TaskKeyConcurrencyTest extends TestCase
         curl_multi_close($multi);
 
         self::assertSame(array_fill(0, self::REQUESTS, 201), $statuses, 'Every parallel create succeeds.');
-        sort($keys);
-        $expected = array_map(static fn (int $n): string => \sprintf('ZEN%05d', $n), range(1, self::REQUESTS));
-        self::assertSame($expected, $keys, 'Keys are distinct and gap-free.');
+
+        // The server may run with another TASK_KEY_PREFIX (.env.local): compare the numbers.
+        $numbers = array_map(static fn (mixed $key): int => \is_string($key) ? (int) preg_replace('/^[A-Z]+/', '', $key) : 0, $keys);
+        sort($numbers);
+        self::assertSame(range(1, self::REQUESTS), $numbers, 'Keys are distinct and gap-free.');
+
+        $counter = $this->database?->prepare('SELECT last_task_number FROM users WHERE username_canonical = ?');
+        self::assertInstanceOf(\PDOStatement::class, $counter);
+        $counter->execute([$this->username]);
+        self::assertSame(self::REQUESTS, (int) $counter->fetchColumn(), 'The counter matches the tasks created.');
     }
 
     /** @return array{string, string} the session cookie and the CSRF token */

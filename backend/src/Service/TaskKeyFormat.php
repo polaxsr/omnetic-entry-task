@@ -21,7 +21,7 @@ final readonly class TaskKeyFormat
         #[Autowire('%env(int:TASK_KEY_DIGITS)%')]
         private int $digits,
     ) {
-        if (1 !== preg_match('/^[A-Z]{1,10}$/', $prefix)) {
+        if (1 !== preg_match('/^[A-Z]{1,10}\z/', $prefix)) {
             throw new \InvalidArgumentException(\sprintf('TASK_KEY_PREFIX must be 1 to 10 uppercase letters, "%s" given.', $prefix));
         }
         if ($digits < 1 || $digits > \strlen((string) self::MAX_NUMBER)) {
