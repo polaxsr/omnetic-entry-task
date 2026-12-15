@@ -57,3 +57,6 @@ dev--*generated*
 .claude/settings.local.json
 CLAUDE.local.md
 .claude/.state/
+
+# Agent eval runs (transcripts), see docs/agent-evals.md
+/evals/results/

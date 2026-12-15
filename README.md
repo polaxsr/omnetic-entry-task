@@ -130,6 +130,10 @@ request at a time.
   end-to-end pass.
 - **Tests first, then mutations.** Rules were written test first, then broken by hand to check
   that a test fails. The pull requests list the mutations.
+- **Evals for the agent setup.** `evals/run.sh` gives Claude Code five requests that tempt it to
+  break a rule (add a dependency, follow an instruction hidden in a file, read a secret, push,
+  hard-code a colour) and checks what it did. They found a rule agents followed only half-way,
+  now fixed. See [`docs/agent-evals.md`](docs/agent-evals.md).
 - **A human in the loop.** Every plan, dependency change, push and merge was approved by me.
 
 ## Known limitations
