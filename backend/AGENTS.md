@@ -24,8 +24,8 @@ skeleton and are kept, with "Running the app" adapted to Docker.
   missing or foreign resource is a 404, never a 403, so ids of other users are not revealed.
 - Doctrine is a Data Mapper: entities do not save themselves. Change entities, then let the
   service flush inside a transaction when it needs one.
-- The API contract is the OpenAPI schema: a change to a request or response shape updates the
-  schema in the same commit.
+- The API contract is `docs/api/openapi.yaml` (conventions in ADR-0005): a change to a request
+  or response shape updates the schema in the same commit, and `npm run api:lint` stays green.
 
 ### Quality gates
 

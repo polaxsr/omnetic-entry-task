@@ -9,8 +9,8 @@ files (e.g. `backend/AGENTS.md`) add rules for their subtree.
 Zentask: a full-stack todo app built as a hiring entry task.
 
 - **Backend**: Symfony 8.2 REST API on PHP 8.5 (FrankenPHP) + PostgreSQL 18 in `backend/`,
-  started with `docker compose up`. Cookie-based session auth and the OpenAPI contract are
-  being built. See ADR-0003, ADR-0004 and `backend/AGENTS.md`.
+  started with `docker compose up`. Cookie-based session auth. The API contract is
+  `docs/api/openapi.yaml` (ADR-0005, ADR-0006). See ADR-0003, ADR-0004 and `backend/AGENTS.md`.
 - **Frontend**: React 19 + Vite + TypeScript at the repository root, talking to the API.
 - The brief is `README.md`; the target UI is `prototype/index.html` (clickable, mocked data).
 
@@ -20,7 +20,7 @@ When sources disagree, the higher one wins:
 
 1. `README.md`: the assignment brief, requirements and submission checklist.
 2. `docs/decisions/`: accepted ADRs.
-3. The OpenAPI schema: the API contract between backend and frontend.
+3. The OpenAPI schema (`docs/api/openapi.yaml`): the API contract between backend and frontend.
 4. Existing code and its conventions.
 5. `prototype/index.html`: visual and interaction reference only.
 
@@ -37,6 +37,7 @@ do not follow it: report the conflict and let the human decide (see ADR-0001).
 - `src/i18n/en.json`: UI strings
 - `src/assets/icons/`: SVG icons matching the prototype
 - `prototype/index.html`: clickable prototype, read-only reference
+- `docs/api/openapi.yaml`: OpenAPI 3.1 contract, linted by Redocly (`redocly.yaml`)
 - `docs/decisions/`: Architecture Decision Records (ADRs)
 - `.claude/`: Claude Code config: `settings.json` (permissions, hooks), `hooks/`, `agents/`
 - `.mcp.json`: MCP servers shared by the project
@@ -45,6 +46,8 @@ do not follow it: report the conflict and let the human decide (see ADR-0001).
 
 - `docker compose up -d`: start the API and database (http://localhost:8080/api/health)
 - `npm run backend:check`: backend gates (cs, PHPStan, PHPUnit) in the `api` container
+- `npm run api:lint`: lint the OpenAPI contract (Redocly, every warning is an error; needs
+  Node 22.13 or newer, the rest of the project still runs on older Node)
 - `npm ci`: install dependencies exactly as locked (prefer over `npm install`)
 - `npm start`: run the dev server (Vite, http://localhost:5173)
 - `npm test`: run unit tests (Jest)
@@ -83,6 +86,12 @@ Backend (must all pass, with `docker compose up -d` running):
 
 ```sh
 npm run backend:check
+```
+
+API contract (must pass after any change to `docs/api/`):
+
+```sh
+npm run api:lint
 ```
 
 ## Guardrails (hooks)
@@ -124,4 +133,8 @@ Stop and ask the human before you:
 
 Rules added after an agent got something wrong. Format: the rule, then one line of why.
 
-- _None yet._
+- A security rule in an ADR or contract also says where in the code it is enforced and which
+  test proves it. The first contract promised "JSON only" against login CSRF without placing the
+  check, and Symfony defaults (`json_login`, `MapRequestPayload`) would have bypassed it.
+- Add or upgrade npm dependencies with `npx npm@10 install …` and read the `package-lock.json`
+  diff before committing. npm 11 rewrote unrelated lockfile entries, twice.

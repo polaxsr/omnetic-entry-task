@@ -55,6 +55,11 @@ if grep -Eq '^(src/|@types/|[^/]+\.(ts|tsx|js|jsx|cjs|mjs|json)$)' "$marker"; th
   run_gate "test" npm test --silent
 fi
 
+# The OpenAPI contract or its lint config.
+if grep -Eq '^(docs/api/|redocly\.yaml$|\.redocly\.lint-ignore\.yaml$)' "$marker"; then
+  run_gate "api:lint" npm run --silent api:lint
+fi
+
 # Backend code or config (not docs): cs, stan and test inside the api container.
 if grep -Eq '^backend/(.*\.(php|ya?ml|neon|json|lock|xml)|\.env.*)$' "$marker"; then
   if [ -z "$(docker compose ps --status running --quiet api 2>/dev/null)" ]; then
