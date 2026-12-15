@@ -14,7 +14,7 @@ changed file, not only the diff hunks.
 
 ## Check against
 
-1. `README.md`: requirements and submission checklist.
+1. `docs/ASSIGNMENT.md`: requirements and submission checklist.
 2. `docs/decisions/`: accepted ADRs.
 3. The OpenAPI schema: request/response shapes, status codes, auth requirements.
 4. `AGENTS.md` (and nested `AGENTS.md` files): workflow, conventions, "Ask first" rules.

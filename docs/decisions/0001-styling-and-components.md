@@ -5,7 +5,7 @@
 
 ## Context
 
-The brief (`README.md`) asks for a **component system** of basic building blocks (Button,
+The brief (`docs/ASSIGNMENT.md`) asks for a **component system** of basic building blocks (Button,
 Checkbox, Card, …) and says the design tokens in `src/theme/tokens.ts` can be wired into
 **"any styling solution you like"**. The latest upstream commit removed styled-components, which
 leaves the scaffold framework-free.

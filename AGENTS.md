@@ -12,13 +12,13 @@ Zentask: a full-stack todo app built as a hiring entry task.
   started with `docker compose up`. Cookie-based session auth. The API contract is
   `docs/api/openapi.yaml` (ADR-0005, ADR-0006). See ADR-0003, ADR-0004 and `backend/AGENTS.md`.
 - **Frontend**: React 19 + Vite + TypeScript at the repository root, talking to the API.
-- The brief is `README.md`; the target UI is `prototype/index.html` (clickable, mocked data).
+- The brief is `docs/ASSIGNMENT.md`; the target UI is `prototype/index.html` (clickable, mocked data).
 
 ## Sources of truth
 
 When sources disagree, the higher one wins:
 
-1. `README.md`: the assignment brief, requirements and submission checklist.
+1. `docs/ASSIGNMENT.md`: the assignment brief, requirements and submission checklist.
 2. `docs/decisions/`: accepted ADRs.
 3. The OpenAPI schema (`docs/api/openapi.yaml`): the API contract between backend and frontend.
 4. Existing code and its conventions.

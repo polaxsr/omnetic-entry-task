@@ -1,75 +1,142 @@
-> Quick Overview
-> **The repository**
-> A React scaffold built on Vite with TypeScript. There is no backend
-> prepared — that's up to you.
->
-> **The app**<br>
-> This is what you will build: open `prototype/index.html` in your browser — a
-> clickable preview with mocked data, handed over the same way our product team
-> hands work to us.
->
-> **Use of AI**
-> We advise you to use AI tools (Claude, Copilot, Cursor, …) — we do, daily.
-> But submit only code you own: in the interview you will extend this exact
-> project live.
+# Zentask
 
-![Zentask](./src/assets/readme/banner.png)
+A full-stack todo app, built as a hiring entry task. The brief is in
+[`docs/ASSIGNMENT.md`](docs/ASSIGNMENT.md).
 
-## Backend
+- **Backend**: a REST API in Symfony 8.2 on PHP 8.5 (FrankenPHP), with PostgreSQL 18, in
+  [`backend/`](backend/).
+- **Frontend**: React 19, Vite, TypeScript, Redux Toolkit (RTK Query) and CSS Modules, at the
+  repository root.
 
-Build your own REST API. From scratch.
+![The task list](docs/images/task-list.png)
 
-- **PHP is strongly advised** — it is our stack (Symfony welcome). If you
-  really don't work with PHP, use your preferred technology.
-- **Auth is cookie-based**: register, login, logout. No tokens in
-  `localStorage`, CSRF protection is a bonus.
-- **Todos belong to users**: full CRUD + complete/incomplete, and a user can
-  only ever see or touch their own todos.
-- **Each todo gets a Jira-like key** (e.g. `ZEN00001`): prefix and digit count
-  are set in backend config. Keys are per user, sequential, unique and never
-  reused. Generate them in application code: no DB auto-increment, sequences,
-  triggers or stored procedures.
-- **OpenAPI schema is a required deliverable**: document your API
-  and tell us in the README where to find it.
-- **Persistence is your choice** — pick something you can defend.
-- **`docker compose up` must start your backend (and database)**. If we can't
-  run it in 5 minutes, we can't review it.
+## Run it
 
-## Frontend
+You need Docker (with Compose) and Node.js 20 or 22+.
 
-Build it against your own API, matching the prototype in `prototype/index.html`.
+```sh
+docker compose up -d   # API on http://localhost:8080, PostgreSQL inside the network
+npm install            # or npm ci, to install exactly as locked
+npm start              # frontend on http://localhost:5173
+```
 
-1. Login and register pages
-2. A todo list with all todos of the logged-in user
-3. Each todo has a quick actions button revealing delete and complete
-4. Clicking a todo opens the todo detail page
-5. The detail shows the todo in full length, with edit, delete, and
-   mark-as-completed actions
+Open http://localhost:5173 and register a user. Nothing is seeded.
 
-#### Technical requirements
+- The first `docker compose up` builds the image, installs Composer dependencies and runs the
+  database migrations. This takes a minute or two. `curl http://localhost:8080/api/health`
+  answers once the API is ready.
+- The Vite dev server proxies `/api` to the API, so the browser sees one origin and the session
+  cookie stays first-party.
+- With npm 11, `npm install` drops a few unused optional entries from `package-lock.json` and
+  warns about skipped install scripts. Both are harmless: the app and the tests work.
+  `npm ci` leaves the lockfile untouched.
+- The API listens on `127.0.0.1` only. It runs in debug mode with committed development secrets
+  and is not meant for production (ADR-0004).
 
-- **Stateful fetching**: loading, error, and success states are handled.
-- **Error handling**: failed requests surface to the user.
-- **Component system**: basic building blocks (Button, Checkbox, Card…).
-- **A tested utility function**: at least one utility covered with Jest.
+## The API and its OpenAPI schema
 
-#### Tooling
+The contract is [`docs/api/openapi.yaml`](docs/api/openapi.yaml) (OpenAPI 3.1). It was written
+before the code, and the backend tests check real responses against it.
 
-- Design tokens (colors, typography) live in `src/theme/tokens.ts` — wire them into any styling solution you like
-- For unit testing, [Jest](https://jestjs.io/) is already installed
-- Use our prettier, eslint, and typescript config for static testing
-  `npm run lint`, `npm run format:check`, `npm run typecheck`
+With the backend running, the same file is served at:
 
-## Before you submit
+- http://localhost:8080/api/docs: Swagger UI;
+- http://localhost:8080/api/openapi.yaml: the raw schema.
 
-Make sure every box ticks — on a clean machine, not just yours:
+In short:
 
-- [ ] `docker compose up` starts your backend — PHP or Node — together with its database
-- [ ] `npm install`, then `npm start` runs the frontend (on `http://localhost:5173`) against it
-- [ ] All tests pass: `npm test`
-- [ ] Lint, formatting and types are clean: `npm run lint && npm run format:check && npm run typecheck`
-- [ ] Your README explains the setup and where the OpenAPI schema lives
+- **Auth.** Cookie session: `POST /api/auth/register`, `POST /api/auth/login`,
+  `POST /api/auth/logout`, `GET /api/auth/me`. The session cookie is `HttpOnly` and
+  `SameSite=Lax`. Every state-changing request except login and register needs the session's
+  CSRF token (returned by register, login and `me`) in an `X-CSRF-Token` header. Login and
+  register accept only `application/json` bodies (415 otherwise), which is their CSRF defence
+  (ADR-0005). Nothing goes to `localStorage`: the frontend keeps the CSRF token in memory.
+- **Tasks.** `GET`/`POST /api/tasks`, `GET`/`PATCH`/`DELETE /api/tasks/{key}`. Complete and
+  incomplete are a `PATCH` of `completed`. Another user's task answers 404, never 403, so keys
+  do not leak.
+- **Errors.** RFC 9457 Problem Details, with a `violations` list for validation errors
+  (ADR-0005).
+- **Task keys.** `ZEN00001`, `ZEN00002`, … per user, sequential, never reused. The prefix and the
+  digit count are `TASK_KEY_PREFIX` and `TASK_KEY_DIGITS` in `backend/.env`. The next number is a
+  counter on the user row, locked in the transaction that creates the task. The key comes from no
+  database sequence, identity column or trigger. The tables' surrogate `id` columns are ordinary
+  identity columns and play no part in the key (ADR-0006).
 
-Feel free to update the README with any notes, feedback or comments.
+## Checks
 
-**That's it! Good luck!**
+```sh
+npm test                                                   # Jest, 123 tests
+npm run lint && npm run format:check && npm run typecheck  # static checks
+npm run backend:check   # PHP CS Fixer, PHPStan, PHPUnit (87 tests), in the api container
+npm run api:lint        # Redocly lint of the contract, generated types up to date
+```
+
+`api:lint` needs Node 22.13 or newer. Everything else runs on Node 20.
+
+What each layer proves, and the manual end-to-end pass, are in
+[`docs/testing.md`](docs/testing.md).
+
+## Submission checklist
+
+Checked on 2026-12-15 in a fresh clone, with an empty database and Node 24 / npm 11:
+
+- [x] `docker compose up` starts the backend together with its database
+- [x] `npm install`, then `npm start` runs the frontend on http://localhost:5173 against it
+- [x] All tests pass: `npm test` (123), and `npm run backend:check` (87)
+- [x] Lint, formatting and types are clean
+- [x] This README explains the setup and where the OpenAPI schema lives
+
+## Where the requirements live
+
+| Requirement                                | Where                                                                                                           |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Cookie auth, register, login, logout, CSRF | `backend/src/Security/`, `backend/src/Controller/Auth/`, `backend/config/packages/security.yaml`                |
+| Users only see and touch their own todos   | `backend/src/Http/OwnedTaskResolver.php`, `TaskRepository`                                                      |
+| Jira-like keys from config, in app code    | `backend/src/Service/TaskCreator.php`, `TaskKeyFormat.php`                                                      |
+| OpenAPI schema                             | `docs/api/openapi.yaml`, checked by `backend/tests/Contract/`                                                   |
+| Login and register pages                   | `src/pages/auth/`                                                                                               |
+| Todo list, quick actions, detail, edit     | `src/pages/tasks/`                                                                                              |
+| Loading, error and success states          | each page in `src/pages/`; failed requests show a message with "Try again"                                      |
+| Component system                           | `src/components/` (Button, Checkbox, Card, Field, Menu, Alert, …), styled from `src/theme/tokens.ts` (ADR-0001) |
+| A tested utility function                  | `src/pages/tasks/format.ts`, `src/pages/errorMessage.ts`, `src/theme/cssVariables.ts`, each with its test       |
+
+## Decisions
+
+The non-obvious choices are written down as Architecture Decision Records in
+[`docs/decisions/`](docs/decisions/):
+
+- [0001](docs/decisions/0001-styling-and-components.md): own components on CSS Modules, no UI kit.
+- [0002](docs/decisions/0002-agent-configuration.md): agent configuration lives in the repository.
+- [0003](docs/decisions/0003-backend-stack.md): Symfony and PostgreSQL.
+- [0004](docs/decisions/0004-frankenphp-runtime.md): FrankenPHP in Docker.
+- [0005](docs/decisions/0005-api-conventions.md): contract first, errors, auth and CSRF.
+- [0006](docs/decisions/0006-task-keys.md): per-user task keys.
+
+## How it was built with AI
+
+The brief encourages AI tools, so the repository is set up for coding agents, and the setup is
+part of the deliverable (ADR-0002). The work was done with Claude Code, one phase and one pull
+request at a time.
+
+- **[`AGENTS.md`](AGENTS.md)** holds the rules for any agent: sources of truth, commands, the
+  workflow (plan, approval, tests first, review), what to ask before doing, and "Lessons
+  learned", where each agent mistake becomes a rule. `CLAUDE.md` only imports it.
+  `backend/AGENTS.md` adds the backend rules.
+- **Hooks** in `.claude/settings.json` format and lint every edited file, and run the quality gates
+  when an agent ends a turn in which it edited files, blocking it once if they fail.
+- **A `reviewer` subagent** (`.claude/agents/reviewer.md`) reviewed every branch with fresh
+  context before its pull request. Each finding was fixed or rejected with a reason in the PR.
+- **MCP servers** (`.mcp.json`): context7 for current library docs, and a browser for the
+  end-to-end pass.
+- **Tests first, then mutations.** Rules were written test first, then broken by hand to check
+  that a test fails. The pull requests list the mutations.
+- **A human in the loop.** Every plan, dependency change, push and merge was approved by me.
+
+## Known limitations
+
+- After the session expires, the app returns to the login page and back to the form, but the
+  text typed into the form is lost.
+- There is no automated browser end-to-end suite. The end-to-end pass in `docs/testing.md` is
+  run by hand.
+- The Docker setup is for local development only: debug mode, committed dev secrets, no TLS.
+- The UI is in English only. Strings live in `src/i18n/en.json`, ready for more languages.
