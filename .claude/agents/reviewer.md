@@ -34,6 +34,8 @@ changed file, not only the diff hunks.
    - Does the domain say what happens (intention-revealing methods), or do controllers and
      components do the work?
    - Do comments restate the code, or run longer than two lines where an ADR belongs?
+   - Correct is not exempt: custom security, error-handling and infrastructure code gets this
+     check too, against the installed framework version.
 4. **Contract drift**: backend and frontend disagree with each other or with the OpenAPI schema.
 5. **Missing tests** for logic that changed.
 6. **Conventions** from `AGENTS.md` that tools do not enforce.
