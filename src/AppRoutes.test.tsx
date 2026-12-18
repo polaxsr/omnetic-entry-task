@@ -1,8 +1,9 @@
-import {render, screen} from '@testing-library/react';
+import {act, fireEvent, render, screen} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {MemoryRouter, useLocation} from 'react-router';
 import {AppRoutes} from './AppRoutes';
 import './i18n/i18n';
+import {sessionRefreshed} from './store/authActions';
 import {setupStore} from './store/store';
 import type {AuthState} from './store/authSlice';
 import {anonymousAuth, authenticatedAuth, unknownAuth} from './test/authStates';
@@ -92,6 +93,25 @@ describe('routes', () => {
   it('ignores a return path that is not a string', async () => {
     renderAt({pathname: '/login', state: {from: {pathname: '/tasks/new'}}}, authenticatedAuth);
     expect(await heading()).toBe('Hello Anette!');
+  });
+
+  it('drops what the previous user left on screen when another user takes over', async () => {
+    const store = setupStore({auth: authenticatedAuth});
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/tasks/new']}>
+          <AppRoutes />
+        </MemoryRouter>
+      </Provider>
+    );
+    const name = await screen.findByLabelText('Task name');
+    fireEvent.change(name, {target: {value: 'Anette’s draft'}});
+
+    act(() => {
+      store.dispatch(sessionRefreshed({user: {username: 'Bob'}, csrfToken: 'bob-token'}));
+    });
+
+    expect(await screen.findByLabelText('Task name')).toHaveValue('');
   });
 
   it('sends unknown paths to the task list', async () => {
