@@ -24,7 +24,7 @@ export function setupStore(preloadedState?: Partial<RootState>) {
       current.auth.user?.username !== previous.auth.user?.username,
     effect: async (_action, {delay, dispatch}) => {
       // resetApiState aborts requests in flight, including the one that changed the user
-      // (a 401 inside it, a renewed session before its retry). Let that one finish first.
+      // (a 401, or a 403 whose session check found someone else). Let that one finish first.
       await delay(0);
       dispatch(api.util.resetApiState());
     },

@@ -111,6 +111,32 @@ describe('base query', () => {
     expect(store.getState().auth.status).toBe('authenticated');
   });
 
+  it('still logs out when the stale token was replaced by another user’s login', async () => {
+    const requests = mockFetch((request) => {
+      if (request.url.endsWith('/auth/me')) {
+        return json(200, {user: {username: 'Bob'}, csrfToken: 'bob-token'});
+      }
+      // A real network answer takes longer than a tick, as the store's user-change reset waits.
+      return request.headers.get('X-CSRF-Token') === 'bob-token'
+        ? new Promise<Response>((resolve) =>
+            setTimeout(() => resolve(new Response(null, {status: 204})), 20)
+          )
+        : problem(403, 'Forbidden');
+    });
+    const store = setupStore({auth: authenticatedAuth});
+
+    const result = await store.dispatch(api.endpoints.logout.initiate());
+
+    expect(result.error).toBeUndefined();
+
+    expect(requests.map(path)).toEqual([
+      'POST /api/auth/logout',
+      'GET /api/auth/me',
+      'POST /api/auth/logout',
+    ]);
+    expect(store.getState().auth).toEqual({...anonymousAuth, loggedOut: true});
+  });
+
   it('does not renew the token for reads', async () => {
     const requests = mockFetch(() => problem(403, 'Forbidden'));
     const store = setupStore({auth: authenticatedAuth});
