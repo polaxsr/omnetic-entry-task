@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Service;
+namespace App\Task;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -10,7 +10,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Turns a task's per-user number into its key and back (ADR-0006): the prefix, then the number
  * zero-padded to a minimum width. "ZEN" and 5 give ZEN00001, and ZEN100000 after ZEN99999.
  */
-final readonly class TaskKeyFormat
+final readonly class TaskKeys
 {
     /** The largest task number: PostgreSQL's integer column. */
     public const int MAX_NUMBER = 2147483647;
@@ -34,10 +34,7 @@ final readonly class TaskKeyFormat
         return $this->prefix.str_pad((string) $number, $this->digits, '0', \STR_PAD_LEFT);
     }
 
-    /**
-     * The number of a key in its canonical form, or null for anything else, so that every task
-     * has exactly one key and a malformed one is simply not found.
-     */
+    /** The number of a canonical key, or null, so every task has exactly one key. */
     public function parse(string $key): ?int
     {
         if (!str_starts_with($key, $this->prefix)) {

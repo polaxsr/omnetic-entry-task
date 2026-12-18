@@ -4,20 +4,16 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Service\TaskKeyFormat;
+use App\Task\TaskKeys;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-/**
- * Run by the container entrypoint before the server starts, so an invalid TASK_KEY_PREFIX or
- * TASK_KEY_DIGITS stops the container instead of failing the first task request (ADR-0006).
- * Building TaskKeyFormat validates both.
- */
+/** Run by the entrypoint: building TaskKeys validates the key config before the server starts (ADR-0006). */
 #[AsCommand('app:task-key:check', 'Validate the task key configuration')]
 final readonly class CheckTaskKeyConfigCommand
 {
-    public function __construct(private TaskKeyFormat $keys)
+    public function __construct(private TaskKeys $keys)
     {
     }
 

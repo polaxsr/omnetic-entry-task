@@ -5,18 +5,21 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Entity\Task;
-use App\Service\TaskKeyFormat;
+use App\Task\TaskKeys;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /** The contract's `Task` representation. */
 final readonly class TaskPresenter
 {
-    public function __construct(private TaskKeyFormat $keys)
-    {
+    public function __construct(
+        private TaskKeys $keys,
+        private UrlGeneratorInterface $urls,
+    ) {
     }
 
     public function url(Task $task): string
     {
-        return '/api/tasks/'.$this->keys->format($task->getNumber());
+        return $this->urls->generate('api_tasks_get', ['key' => $this->keys->format($task->getNumber())]);
     }
 
     /** @return array<string, string|bool> */

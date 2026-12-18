@@ -12,8 +12,12 @@ skeleton and are kept, with "Running the app" adapted to Docker.
   Map input with `#[MapRequestPayload(acceptFormat: 'json')]` / `#[MapQueryString]`, call a
   service, return JSON.
 - `src/Dto/`: readonly request and response objects with Validator constraints.
-- `src/Entity/`, `src/Repository/`: Doctrine mapping with attributes.
-- `src/Service/`: domain logic (for example task key generation). No HTTP types here.
+- `src/Entity/`, `src/Repository/`: Doctrine mapping with attributes. Entities change through
+  intention-revealing methods (`Task::rename()`, `complete()`), not setters.
+- `src/Task/`: the task use cases (`TaskService`, the only place that writes tasks) and task keys
+  (`TaskKeys`). `src/Service/`: user registration. Both may take a DTO from `src/Dto/` as input,
+  but no `Request`, `Response` or other HttpFoundation types. Controllers never call the entity
+  manager.
 - `src/Security/`: auth handlers. `ApiRequestGuard` runs before the firewall and enforces JSON
   bodies (415), the CSRF header (401/403) and logout by POST (ADR-0005); do not move these
   checks into controllers. There are no voters: ownership is enforced by queries, and

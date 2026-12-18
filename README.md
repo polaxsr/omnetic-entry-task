@@ -92,7 +92,7 @@ Checked on 2026-12-15 in a fresh clone, with an empty database and Node 24 / npm
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | Cookie auth, register, login, logout, CSRF | `backend/src/Security/`, `backend/src/Controller/Auth/`, `backend/config/packages/security.yaml`                |
 | Users only see and touch their own todos   | `backend/src/Http/OwnedTaskResolver.php`, `TaskRepository`                                                      |
-| Jira-like keys from config, in app code    | `backend/src/Service/TaskCreator.php`, `TaskKeyFormat.php`                                                      |
+| Jira-like keys from config, in app code    | `backend/src/Task/TaskService.php`, `TaskKeys.php`                                                              |
 | OpenAPI schema                             | `docs/api/openapi.yaml`, checked by `backend/tests/Contract/`                                                   |
 | Login and register pages                   | `src/pages/auth/`                                                                                               |
 | Todo list, quick actions, detail, edit     | `src/pages/tasks/`                                                                                              |
