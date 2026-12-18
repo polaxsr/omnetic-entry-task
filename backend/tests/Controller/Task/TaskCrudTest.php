@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Task;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 final class TaskCrudTest extends TaskTestCase
 {
     protected function setUp(): void
@@ -132,6 +134,32 @@ final class TaskCrudTest extends TaskTestCase
 
         $this->assertStatus(422, $response);
         $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
+    }
+
+    /** @return iterable<string, array{string, list<string>}> a raw JSON body and the violation paths */
+    public static function bodiesThatAreNotAChange(): iterable
+    {
+        yield 'a string' => ['"x"', ['']];
+        yield 'null' => ['null', ['']];
+        yield 'an empty list' => ['[]', ['']];
+        yield 'an empty object' => ['{}', ['']];
+        // Type errors are reported before the other rules run, so the blank title is not listed.
+        yield 'a blank title next to a wrong type' => ['{"title": "   ", "completed": "yes"}', ['completed']];
+    }
+
+    /** @param list<string> $paths */
+    #[DataProvider('bodiesThatAreNotAChange')]
+    public function testRejectsBodiesThatAreNotAChange(string $body, array $paths): void
+    {
+        $this->createTask('First');
+
+        $response = $this->send('PATCH', '/api/tasks/ZEN00001', $body);
+
+        $this->assertStatus(422, $response);
+        $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
+        $violations = $this->json($response)['violations'];
+        self::assertIsArray($violations);
+        self::assertSame($paths, $this->paths($violations));
     }
 
     public function testRejectsInvalidValuesInAnUpdate(): void
