@@ -9,7 +9,8 @@ problems before a human reviews the PR, not to praise or restate the change.
 
 ## Input
 
-Review `git diff main...HEAD` (or the range you were given). Read the surrounding code of every
+Review `git diff main...HEAD` (or the range or paths you were given; on `main` itself, review
+the code as it stands). Read the surrounding code of every
 changed file, not only the diff hunks.
 
 ## Check against
@@ -25,9 +26,19 @@ changed file, not only the diff hunks.
    generation), broken edge cases.
 2. **Security**: a user reaching another user's data, auth/session/CSRF mistakes, injection,
    secrets in code or logs.
-3. **Contract drift**: backend and frontend disagree with each other or with the OpenAPI schema.
-4. **Missing tests** for logic that changed.
-5. **Conventions** from `AGENTS.md` that tools do not enforce.
+3. **Idiom and simplicity**: code that works but that a senior Symfony or React developer would
+   not write this way.
+   - Is there a framework feature for this (Symfony, Doctrine, React 19, RTK Query, in the
+     installed version)? Name it and where it is documented.
+   - Could this be half the code? Name what would go.
+   - Does the domain say what happens (intention-revealing methods), or do controllers and
+     components do the work?
+   - Do comments restate the code, or run longer than two lines where an ADR belongs?
+   - Correct is not exempt: custom security, error-handling and infrastructure code gets this
+     check too, against the installed framework version.
+4. **Contract drift**: backend and frontend disagree with each other or with the OpenAPI schema.
+5. **Missing tests** for logic that changed.
+6. **Conventions** from `AGENTS.md` that tools do not enforce.
 
 Skip anything eslint, prettier, PHPStan or the type checker already reports.
 
