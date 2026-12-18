@@ -17,7 +17,7 @@ interface StateWithAuth {
  * - every request carries the session's CSRF token as `X-CSRF-Token`. The token lives only in
  *   memory: `register`, `login` and `GET /api/auth/me` return it;
  * - a 403 on a change means the token is stale (the session was renewed in another tab): fetch
- *   the current one from `GET /api/auth/me` and send the change once more;
+ *   the current one from `GET /api/auth/me` and, if the user is the same, send the change once more;
  * - a 401 means there is no session (expired, ended elsewhere, or never started): the app
  *   forgets the user, which sends them to the login page.
  *
@@ -43,9 +43,15 @@ export function createBaseQuery(
     if (result.error?.status === 403 && api.type === 'mutation') {
       const current = await baseQuery('/auth/me', api, extraOptions);
       if (current.data !== undefined) {
-        api.dispatch(sessionRefreshed(current.data as Session));
-        // prepareHeaders reads the state again, so the retry carries the new token.
-        result = await baseQuery(args, api, extraOptions);
+        const session = current.data as Session;
+        const sameUser =
+          session.user.username === (api.getState() as StateWithAuth).auth.user?.username;
+        api.dispatch(sessionRefreshed(session));
+        // Keys are per user (ADR-0006): replaying as someone else would change their task.
+        if (sameUser) {
+          // prepareHeaders reads the state again, so the retry carries the new token.
+          result = await baseQuery(args, api, extraOptions);
+        }
       } else if (current.error?.status === 401) {
         result = current;
       }

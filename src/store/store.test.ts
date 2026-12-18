@@ -63,21 +63,22 @@ describe('the API cache belongs to one user', () => {
     expect(listedTasks(store)).toBeUndefined();
   });
 
-  it('is dropped when another tab logged in as someone else', async () => {
+  it('is dropped when another tab logged in as someone else, without replaying the change as them', async () => {
     const store = await storeWithAnettesList();
-    mockFetch((request) => {
+    const requests = mockFetch((request) => {
       if (request.url.endsWith('/auth/me')) {
         return json(200, bob);
       }
       return request.headers.get('X-CSRF-Token') === 'bob-token'
-        ? json(201, {...anettesTask, title: 'Bob’s'})
+        ? new Response(null, {status: 204})
         : problem(403, 'Forbidden');
     });
 
-    const created = await store.dispatch(api.endpoints.createTask.initiate({title: 'Bob’s'}));
+    const deleted = await store.dispatch(api.endpoints.deleteTask.initiate('ZEN00001'));
     await settle();
 
-    expect(created.data).toMatchObject({title: 'Bob’s'});
+    expect(deleted.error).toMatchObject({status: 403});
+    expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(1);
     expect(store.getState().auth.user).toEqual({username: 'Bob'});
     expect(listedTasks(store)).toBeUndefined();
   });
