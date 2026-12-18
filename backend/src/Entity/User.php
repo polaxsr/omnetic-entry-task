@@ -86,7 +86,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     /**
      * Hands out the next task number. Call it only on a row locked for update in the creating
-     * transaction (TaskCreator), or two requests can get the same number.
+     * transaction (TaskService), or two requests can get the same number.
      */
     public function takeNextTaskNumber(): int
     {

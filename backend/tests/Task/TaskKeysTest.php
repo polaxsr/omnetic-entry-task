@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Service;
+namespace App\Tests\Task;
 
-use App\Service\TaskKeyFormat;
+use App\Task\TaskKeys;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** ADR-0006: prefix + number zero-padded to a minimum width; one canonical key per number. */
-final class TaskKeyFormatTest extends TestCase
+final class TaskKeysTest extends TestCase
 {
     public function testPadsTheNumberToTheConfiguredWidth(): void
     {
-        $format = new TaskKeyFormat('ZEN', 5);
+        $format = new TaskKeys('ZEN', 5);
 
         self::assertSame('ZEN00001', $format->format(1));
         self::assertSame('ZEN00042', $format->format(42));
@@ -22,17 +22,17 @@ final class TaskKeyFormatTest extends TestCase
 
     public function testTheWidthIsAMinimumNotALimit(): void
     {
-        self::assertSame('ZEN100000', new TaskKeyFormat('ZEN', 5)->format(100000));
+        self::assertSame('ZEN100000', new TaskKeys('ZEN', 5)->format(100000));
     }
 
     public function testPrefixAndWidthComeFromConfig(): void
     {
-        self::assertSame('TODO007', new TaskKeyFormat('TODO', 3)->format(7));
+        self::assertSame('TODO007', new TaskKeys('TODO', 3)->format(7));
     }
 
     public function testParsesACanonicalKeyBackToItsNumber(): void
     {
-        $format = new TaskKeyFormat('ZEN', 5);
+        $format = new TaskKeys('ZEN', 5);
 
         self::assertSame(1, $format->parse('ZEN00001'));
         self::assertSame(100000, $format->parse('ZEN100000'));
@@ -43,7 +43,7 @@ final class TaskKeyFormatTest extends TestCase
     #[DataProvider('nonCanonicalKeys')]
     public function testRejectsKeysThatAreNotCanonical(string $key): void
     {
-        self::assertNull(new TaskKeyFormat('ZEN', 5)->parse($key));
+        self::assertNull(new TaskKeys('ZEN', 5)->parse($key));
     }
 
     /** @return iterable<string, array{string}> */
@@ -68,7 +68,7 @@ final class TaskKeyFormatTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        new TaskKeyFormat($prefix, $digits);
+        new TaskKeys($prefix, $digits);
     }
 
     /** @return iterable<string, array{string, int}> */

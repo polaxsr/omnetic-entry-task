@@ -7,36 +7,24 @@ namespace App\Controller\Task;
 use App\Dto\UpdateTaskRequest;
 use App\Entity\Task;
 use App\Http\TaskPresenter;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Task\TaskService;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Validator\Exception\ValidationFailedException;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/api/tasks/{key}', name: 'api_tasks_update', methods: ['PATCH'])]
 final readonly class UpdateTaskController
 {
     public function __construct(
-        private ValidatorInterface $validator,
-        private EntityManagerInterface $entityManager,
+        private TaskService $tasks,
         private TaskPresenter $presenter,
     ) {
     }
 
     /** @param Task $task the current user's task, resolved by OwnedTaskResolver */
-    public function __invoke(Task $task, Request $request): JsonResponse
+    public function __invoke(Task $task, #[MapRequestPayload(acceptFormat: 'json')] UpdateTaskRequest $changes): JsonResponse
     {
-        $data = $request->toArray(); // invalid JSON is a 400
-        $violations = $this->validator->validate($data, UpdateTaskRequest::constraints());
-        if (\count($violations) > 0) {
-            throw new UnprocessableEntityHttpException('The request contains invalid fields.', new ValidationFailedException($data, $violations));
-        }
-
-        $update = UpdateTaskRequest::fromValidData($data);
-        $task->update($update->title, $update->description, $update->completed);
-        $this->entityManager->flush();
+        $this->tasks->change($task, $changes);
 
         return new JsonResponse($this->presenter->present($task));
     }

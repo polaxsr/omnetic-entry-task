@@ -7,7 +7,7 @@ namespace App\Http;
 use App\Entity\Task;
 use App\Entity\User;
 use App\Repository\TaskRepository;
-use App\Service\TaskKeyFormat;
+use App\Task\TaskKeys;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,19 +16,15 @@ use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * Gives a controller argument typed `Task` the current user's task named by the {key} route
- * parameter, or answers 404: for a malformed key, a missing task and another user's task alike.
- * Like Laravel's scoped route model binding, so no controller can forget the owner check.
- *
- * Priority 150 puts it before Doctrine's EntityValueResolver (110), which would load a Task by
- * id or by a {task} route parameter without checking the owner.
+ * A `Task` argument is the current user's task named by {key}, or a 404 (ADR-0005). Priority 150
+ * runs it before Doctrine's EntityValueResolver (110), which would not check the owner.
  */
 #[AsTaggedItem(priority: 150)]
 final readonly class OwnedTaskResolver implements ValueResolverInterface
 {
     public function __construct(
         private Security $security,
-        private TaskKeyFormat $keys,
+        private TaskKeys $keys,
         private TaskRepository $tasks,
     ) {
     }

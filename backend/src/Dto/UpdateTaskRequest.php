@@ -4,71 +4,35 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
-use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Body of PATCH /api/tasks/{key} (the contract's `TaskUpdate`). Validated as a raw array, because
- * a partial update must tell a missing field ("leave it") from an explicit null (invalid), and an
- * object with defaults cannot.
+ * Body of PATCH /api/tasks/{key} (the contract's `TaskUpdate`). A field absent from the body
+ * leaves its property uninitialized (isset() is false); null or a wrong type is a 422.
  */
-final readonly class UpdateTaskRequest
+final class UpdateTaskRequest
 {
-    private const array FIELDS = ['title', 'description', 'completed'];
-
-    private function __construct(
-        public ?string $title,
-        public ?string $description,
-        public ?bool $completed,
-    ) {
+    #[Assert\NotBlank(allowNull: true)]
+    #[Assert\Length(max: 255)]
+    #[Assert\Regex(pattern: Text::NO_CONTROL_CHARACTERS, message: 'Remove control characters.')]
+    public string $title {
+        set => Text::trim($value);
     }
 
-    /** @return list<Constraint> */
-    public static function constraints(): array
-    {
-        return [
-            new Assert\Collection(
-                fields: [
-                    'title' => new Assert\Optional(new Assert\Sequentially([
-                        new Assert\NotNull(),
-                        new Assert\Type('string'),
-                        new Assert\NotBlank(normalizer: Text::trim(...)),
-                        new Assert\Length(max: 255, normalizer: Text::trim(...)),
-                        new Assert\Regex(pattern: Text::NO_CONTROL_CHARACTERS, message: 'Remove control characters.'),
-                    ])),
-                    'description' => new Assert\Optional(new Assert\Sequentially([
-                        new Assert\NotNull(),
-                        new Assert\Type('string'),
-                        new Assert\Length(max: 10000, normalizer: Text::trim(...)),
-                        new Assert\Regex(pattern: Text::NO_CONTROL_CHARACTERS, message: 'Remove control characters.'),
-                    ])),
-                    'completed' => new Assert\Optional(new Assert\Sequentially([
-                        new Assert\NotNull(),
-                        new Assert\Type('bool'),
-                    ])),
-                ],
-                allowExtraFields: true,
-            ),
-            new Assert\Callback(static function (mixed $data, ExecutionContextInterface $context): void {
-                if (\is_array($data) && [] === array_intersect(self::FIELDS, array_keys($data))) {
-                    $context->buildViolation('Send at least one of: title, description, completed.')->addViolation();
-                }
-            }),
-        ];
+    #[Assert\Length(max: 10000)]
+    #[Assert\Regex(pattern: Text::NO_CONTROL_CHARACTERS, message: 'Remove control characters.')]
+    public string $description {
+        set => Text::trim($value);
     }
 
-    /** @param array<mixed> $data a body that passed constraints() */
-    public static function fromValidData(array $data): self
-    {
-        $title = $data['title'] ?? null;
-        $description = $data['description'] ?? null;
-        $completed = $data['completed'] ?? null;
+    public bool $completed;
 
-        return new self(
-            \is_string($title) ? Text::trim($title) : null,
-            \is_string($description) ? Text::trim($description) : null,
-            \is_bool($completed) ? $completed : null,
-        );
+    #[Assert\Callback]
+    public function validateNotEmpty(ExecutionContextInterface $context): void
+    {
+        if (!isset($this->title) && !isset($this->description) && !isset($this->completed)) {
+            $context->buildViolation('Send at least one of: title, description, completed.')->addViolation();
+        }
     }
 }

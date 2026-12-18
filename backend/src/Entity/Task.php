@@ -87,12 +87,32 @@ class Task
         return $this->updatedAt;
     }
 
-    /** Applies a partial update: null means "leave as it is". */
-    public function update(?string $title, ?string $description, ?bool $completed): void
+    public function rename(string $title): void
     {
-        $this->title = $title ?? $this->title;
-        $this->description = $description ?? $this->description;
-        $this->completed = $completed ?? $this->completed;
+        $this->title = $title;
+        $this->touch();
+    }
+
+    public function describe(string $description): void
+    {
+        $this->description = $description;
+        $this->touch();
+    }
+
+    public function complete(): void
+    {
+        $this->completed = true;
+        $this->touch();
+    }
+
+    public function reopen(): void
+    {
+        $this->completed = false;
+        $this->touch();
+    }
+
+    private function touch(): void
+    {
         $this->updatedAt = new \DateTimeImmutable();
     }
 }
