@@ -137,6 +137,22 @@ describe('base query', () => {
     expect(store.getState().auth).toEqual({...anonymousAuth, loggedOut: true});
   });
 
+  it('switches to the other user when that logout fails too', async () => {
+    mockFetch((request) => {
+      if (request.url.endsWith('/auth/me')) {
+        return json(200, {user: {username: 'Bob'}, csrfToken: 'bob-token'});
+      }
+      return request.headers.get('X-CSRF-Token') === 'bob-token'
+        ? problem(500, 'Internal Server Error')
+        : problem(403, 'Forbidden');
+    });
+    const store = setupStore({auth: authenticatedAuth});
+
+    await store.dispatch(api.endpoints.logout.initiate());
+
+    expect(store.getState().auth.user).toEqual({username: 'Bob'});
+  });
+
   it('does not renew the token for reads', async () => {
     const requests = mockFetch(() => problem(403, 'Forbidden'));
     const store = setupStore({auth: authenticatedAuth});

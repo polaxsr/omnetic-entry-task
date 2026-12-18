@@ -58,6 +58,10 @@ export function createBaseQuery(
             api,
             extraOptions
           );
+          // Still logged in, so show who really is: reads would already load their tasks.
+          if (result.error !== undefined && result.error.status !== 401) {
+            api.dispatch(sessionRefreshed(session));
+          }
         } else {
           // Keys are per user (ADR-0006): replaying as someone else would change their task.
           api.dispatch(sessionRefreshed(session));
