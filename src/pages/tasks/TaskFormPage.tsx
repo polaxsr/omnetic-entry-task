@@ -42,26 +42,27 @@ function TaskForm({task}: {task?: Task}) {
   const busy = creating.isLoading || updating.isLoading;
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
-  const [missingTitle, setMissingTitle] = useState(false);
-  const [failure, setFailure] = useState<ApiError | null>(null);
+  // A new object per failed submit, so the focus effect below runs again for the same errors.
+  const [result, setResult] = useState<{missingTitle: boolean; failure: ApiError | null}>({
+    missingTitle: false,
+    failure: null,
+  });
+  const {missingTitle, failure} = result;
   const titleInput = useRef<HTMLInputElement>(null);
   const descriptionInput = useRef<HTMLTextAreaElement>(null);
-  const focusFirstError = useRef(false);
 
   const titleError = missingTitle ? t('field.mandatory') : failure?.fieldErrors.title;
   const descriptionError = failure?.fieldErrors.description;
   const formMessage = failure && !titleError && !descriptionError ? errorMessage(failure, t) : null;
 
+  // After a failed submit, focus the first field with an error, so a screen reader reads it.
   useEffect(() => {
-    if (focusFirstError.current) {
-      focusFirstError.current = false;
-      if (titleError) {
-        titleInput.current?.focus();
-      } else if (descriptionError) {
-        descriptionInput.current?.focus();
-      }
+    if (titleError) {
+      titleInput.current?.focus();
+    } else if (descriptionError) {
+      descriptionInput.current?.focus();
     }
-  });
+  }, [titleError, descriptionError, result]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -69,10 +70,8 @@ function TaskForm({task}: {task?: Task}) {
       return;
     }
     const empty = title.trim() === '';
-    setMissingTitle(empty);
-    setFailure(null);
+    setResult({missingTitle: empty, failure: null});
     if (empty) {
-      focusFirstError.current = true;
       return;
     }
     try {
@@ -83,8 +82,7 @@ function TaskForm({task}: {task?: Task}) {
       }
       void navigate('/');
     } catch (error) {
-      focusFirstError.current = true;
-      setFailure(toApiError(error));
+      setResult({missingTitle: false, failure: toApiError(error)});
     }
   };
 

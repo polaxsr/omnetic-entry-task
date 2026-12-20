@@ -238,6 +238,17 @@ describe('task form', () => {
     expect(mockAnswer).not.toHaveBeenCalled();
   });
 
+  it('moves focus to the name again when it is still missing', () => {
+    renderApp('/tasks/new', loggedIn);
+    const create = screen.getByRole('button', {name: 'Create task'});
+    fireEvent.click(create);
+    create.focus();
+
+    fireEvent.click(create);
+
+    expect(screen.getByLabelText('Task name')).toHaveFocus();
+  });
+
   it('creates a task and returns to the list', async () => {
     mockAnswer.mockImplementation(
       answers({'POST /tasks': {data: report}, 'GET /tasks': {data: {items: [report]}}})
