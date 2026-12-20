@@ -83,8 +83,12 @@ Behind a reverse proxy the backend must know the public origin (trusted proxies 
 logs in or out, it says so on a `BroadcastChannel`, and the others ask `/api/auth/me` whose
 session it is now (`src/store/sessionSync.ts`, `src/store/sessionSync.test.ts`). A tab that now
 belongs to another user drops its cache and remounts its page, so it neither shows nor changes
-the previous user's tasks. A change sent in the few milliseconds before the message arrives runs
-as the new user; for a todo app this window is accepted.
+the previous user's tasks. The check stops working in three cases, which are accepted for a todo app: a
+change sent in the milliseconds before the message arrives; a session check that fails without a
+`401` (offline, `5xx`), which leaves the tab on the previous user until the next login or logout;
+and a login from a page that does not broadcast, such as Swagger UI at `/api/docs`, which shares
+the cookie. In all three a change runs as the session's current user. The synchronizer token used
+until 2026-12-20 prevented this, at the cost of the code listed under alternatives.
 
 **Where the rules are enforced.** A rule without a place in the code is not a defence, and
 several Symfony defaults would quietly bypass these:

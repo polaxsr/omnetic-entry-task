@@ -17,10 +17,25 @@ export function syncSessionAcrossTabs(store: AppStore, channel: BroadcastChannel
   const stop = store.dispatch(
     addListener({matcher: sessionChanged, effect: () => channel.postMessage('session')})
   );
-  channel.onmessage = async () => {
-    const current = await store.dispatch(
+  const checkSession = () =>
+    store.dispatch(
       api.endpoints.getSession.initiate(undefined, {forceRefetch: true, subscribe: false})
     );
+  let checking = false;
+  let askedAgain = false;
+  channel.onmessage = async () => {
+    if (checking) {
+      askedAgain = true; // a check in flight answers the earlier message: ask once more after it
+      return;
+    }
+    checking = true;
+    let current;
+    do {
+      askedAgain = false;
+      current = await checkSession();
+    } while (askedAgain);
+    checking = false;
+
     if (current.data !== undefined) {
       store.dispatch(sessionRefreshed(current.data));
     } else if (

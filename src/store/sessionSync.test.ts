@@ -50,4 +50,25 @@ describe('the session across tabs', () => {
 
     expect(thisTab.getState().auth).toEqual({...anonymousAuth, sessionEnded: true});
   });
+
+  it('keeps the answer to the latest message when answers arrive out of order', async () => {
+    const thisTab = tab();
+    const otherTab = new BroadcastChannel('zentask-test-session');
+    stops.push(() => otherTab.close());
+    let checks = 0;
+    mockFetch(() =>
+      ++checks === 1
+        ? new Promise<Response>((resolve) =>
+            setTimeout(() => resolve(problem(401, 'Unauthorized')), 100)
+          )
+        : json(200, bob)
+    );
+
+    otherTab.postMessage('session'); // logged out…
+    await until(() => checks === 1);
+    otherTab.postMessage('session'); // …then logged in as Bob
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    expect(thisTab.getState().auth.user).toEqual({username: 'Bob'});
+  });
 });

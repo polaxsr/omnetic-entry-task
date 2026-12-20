@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Auth;
 
 use App\Tests\ApiTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 
 final class LoginTest extends ApiTestCase
 {
@@ -48,6 +49,30 @@ final class LoginTest extends ApiTestCase
         self::assertSame($wrongPassword->getContent(), $unknownUser->getContent());
     }
 
+    public function testLoginOverAnotherUsersSessionGetsANewSessionId(): void
+    {
+        // Against session fixation (ADR-0005): the old session id must not stay valid.
+        $this->register('Bob');
+        $this->client->getCookieJar()->clear();
+        $this->register('Anette');
+        $before = $this->sessionCookie();
+
+        $this->assertStatus(200, $this->request('POST', '/api/auth/login', ['username' => 'Bob', 'password' => self::PASSWORD]));
+
+        self::assertNotSame($before->getValue(), $this->sessionCookie()->getValue());
+        $this->client->getCookieJar()->clear();
+        $this->client->getCookieJar()->set($before);
+        $this->assertStatus(401, $this->request('GET', '/api/auth/me'));
+    }
+
+    public function testALoggedInUserWithoutABodyStillGetsABadRequest(): void
+    {
+        $this->register('Anette');
+
+        $this->assertStatus(400, $this->request('POST', '/api/auth/login'));
+        $this->assertMatchesContract('POST', '/api/auth/login');
+    }
+
     public function testRejectsABodyWithoutCredentials(): void
     {
         $response = $this->request('POST', '/api/auth/login', ['username' => 'Anette']);
@@ -78,5 +103,13 @@ final class LoginTest extends ApiTestCase
         $this->assertStatus(429, $response);
         $this->assertMatchesContract('POST', '/api/auth/login');
         self::assertGreaterThan(0, (int) $response->headers->get('Retry-After'));
+    }
+
+    private function sessionCookie(): Cookie
+    {
+        $cookies = $this->client->getCookieJar()->all();
+        self::assertCount(1, $cookies);
+
+        return $cookies[0];
     }
 }

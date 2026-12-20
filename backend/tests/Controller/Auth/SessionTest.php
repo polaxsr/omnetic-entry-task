@@ -33,6 +33,7 @@ final class SessionTest extends ApiTestCase
 
         $this->assertStatus(204, $response);
         $this->assertMatchesContract('POST', '/api/auth/logout');
+        self::assertSame([], $this->client->getCookieJar()->all(), 'Logout leaves no session cookie.');
         $this->assertStatus(401, $this->request('GET', '/api/auth/me'));
     }
 
