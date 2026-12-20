@@ -34,6 +34,11 @@ export function TaskFormPage() {
   return <TaskForm key={task?.key ?? 'new'} task={task} />;
 }
 
+interface SubmitResult {
+  missingTitle: boolean;
+  failure: ApiError | null;
+}
+
 function TaskForm({task}: {task?: Task}) {
   const {t} = useTranslation();
   const navigate = useNavigate();
@@ -42,11 +47,7 @@ function TaskForm({task}: {task?: Task}) {
   const busy = creating.isLoading || updating.isLoading;
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
-  // A new object per failed submit, so the focus effect below runs again for the same errors.
-  const [result, setResult] = useState<{missingTitle: boolean; failure: ApiError | null}>({
-    missingTitle: false,
-    failure: null,
-  });
+  const [result, setResult] = useState<SubmitResult>({missingTitle: false, failure: null});
   const {missingTitle, failure} = result;
   const titleInput = useRef<HTMLInputElement>(null);
   const descriptionInput = useRef<HTMLTextAreaElement>(null);
@@ -56,13 +57,14 @@ function TaskForm({task}: {task?: Task}) {
   const formMessage = failure && !titleError && !descriptionError ? errorMessage(failure, t) : null;
 
   // After a failed submit, focus the first field with an error, so a screen reader reads it.
+  // Keyed on the result object (see CredentialsForm), not the translated messages.
   useEffect(() => {
-    if (titleError) {
+    if (result.missingTitle || result.failure?.fieldErrors.title) {
       titleInput.current?.focus();
-    } else if (descriptionError) {
+    } else if (result.failure?.fieldErrors.description) {
       descriptionInput.current?.focus();
     }
-  }, [titleError, descriptionError, result]);
+  }, [result]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();

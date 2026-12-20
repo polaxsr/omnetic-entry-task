@@ -18,7 +18,6 @@ export type AuthState =
       reason: 'initial' | 'loggedOut' | 'sessionEnded';
     };
 
-// Cast, so the state is the whole union and not narrowed to the initial member.
 const initialState = {status: 'unknown'} satisfies AuthState as AuthState;
 
 const loggedIn = (_state: AuthState, {payload}: PayloadAction<Session>): AuthState => ({
@@ -26,7 +25,9 @@ const loggedIn = (_state: AuthState, {payload}: PayloadAction<Session>): AuthSta
   user: payload.user,
 });
 
-const anonymous = (reason: 'initial' | 'loggedOut' | 'sessionEnded'): AuthState => ({
+type AnonymousReason = Extract<AuthState, {status: 'anonymous'}>['reason'];
+
+const anonymous = (reason: AnonymousReason): AuthState => ({
   status: 'anonymous',
   reason,
 });
@@ -65,3 +66,6 @@ export const authSlice = createSlice({
 
 export const selectUser = ({auth}: {auth: AuthState}): User | null =>
   auth.status === 'authenticated' ? auth.user : null;
+
+export const selectAnonymousReason = ({auth}: {auth: AuthState}): AnonymousReason | null =>
+  auth.status === 'anonymous' ? auth.reason : null;

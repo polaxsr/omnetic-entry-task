@@ -37,7 +37,8 @@ and where you found it.
 - `src/`: React + TypeScript frontend source
 - `src/theme/tokens.ts`: design tokens (colors, typography), the only source of style values
 - `src/i18n/en.json`: UI strings
-- `src/api/`: the API client (RTK Query) and `schema.d.ts`, types generated from the contract
+- `src/api/`: the API client (RTK Query), `schema.d.ts` (types generated from the contract),
+  and turning a failed request into the message the UI shows
 - `src/features/`: one folder per feature (`auth`, `tasks`) with its pages, hooks, styles and
   tests; shared building blocks stay in `src/components/`
 - `src/store/`: the Redux store, the auth state and its sync across tabs
