@@ -11,7 +11,7 @@ final class LoginTest extends ApiTestCase
     public function testLogsInWithTheUsernameInAnyCase(): void
     {
         $this->register('Anette');
-        $this->request('POST', '/api/auth/logout', headers: ['X-CSRF-Token' => $this->csrfToken($this->request('GET', '/api/auth/me'))]);
+        $this->request('POST', '/api/auth/logout');
 
         $response = $this->request('POST', '/api/auth/login', ['username' => 'anette', 'password' => self::PASSWORD]);
 
@@ -21,18 +21,17 @@ final class LoginTest extends ApiTestCase
         $this->assertStatus(200, $this->request('GET', '/api/auth/me'));
     }
 
-    public function testTheTokenFromLoginSurvivesTheSessionRotation(): void
+    public function testALoginFromAnotherSiteIsForbidden(): void
     {
-        // Symfony rotates the session and clears CSRF tokens on login only when the request
-        // already has a session and a different user logs in: log in as Bob over Anette's session.
-        $this->register('Bob');
+        // Login CSRF (ADR-0005): another site logging the victim into the attacker's account.
+        $this->register('Anette');
         $this->client->getCookieJar()->clear();
-        $anettesToken = $this->register('Anette');
 
-        $bobsToken = $this->csrfToken($this->request('POST', '/api/auth/login', ['username' => 'Bob', 'password' => self::PASSWORD]));
+        $response = $this->request('POST', '/api/auth/login', ['username' => 'Anette', 'password' => self::PASSWORD], ['Sec-Fetch-Site' => 'cross-site']);
 
-        $this->assertStatus(403, $this->request('POST', '/api/auth/logout', headers: ['X-CSRF-Token' => $anettesToken]));
-        $this->assertStatus(204, $this->request('POST', '/api/auth/logout', headers: ['X-CSRF-Token' => $bobsToken]));
+        $this->assertStatus(403, $response);
+        $this->assertMatchesContract('POST', '/api/auth/login');
+        $this->assertStatus(401, $this->request('GET', '/api/auth/me'));
     }
 
     public function testAWrongPasswordAndAnUnknownUserGetTheSameAnswer(): void

@@ -16,7 +16,7 @@ final class TaskCrudTest extends TaskTestCase
 
     public function testCreatesIncompleteTasksWithSequentialKeys(): void
     {
-        $response = $this->send('POST', '/api/tasks', ['title' => 'Meeting with the contributors', 'description' => 'Agree on the outline.']);
+        $response = $this->request('POST', '/api/tasks', ['title' => 'Meeting with the contributors', 'description' => 'Agree on the outline.']);
 
         $this->assertStatus(201, $response);
         $this->assertMatchesContract('POST', '/api/tasks');
@@ -42,7 +42,7 @@ final class TaskCrudTest extends TaskTestCase
         $this->createTask('First');
         $this->createTask('Second');
 
-        $this->assertStatus(204, $this->send('DELETE', '/api/tasks/ZEN00002'));
+        $this->assertStatus(204, $this->request('DELETE', '/api/tasks/ZEN00002'));
         $this->assertMatchesContract('DELETE', '/api/tasks/{key}');
 
         self::assertSame('ZEN00003', $this->createTask('Third')['key']);
@@ -53,7 +53,7 @@ final class TaskCrudTest extends TaskTestCase
         $this->createTask('First');
         $this->createTask('Second');
 
-        $response = $this->send('GET', '/api/tasks');
+        $response = $this->request('GET', '/api/tasks');
 
         $this->assertStatus(200, $response);
         $this->assertMatchesContract('GET', '/api/tasks');
@@ -66,7 +66,7 @@ final class TaskCrudTest extends TaskTestCase
     {
         $this->createTask('First', 'In full length.');
 
-        $response = $this->send('GET', '/api/tasks/ZEN00001');
+        $response = $this->request('GET', '/api/tasks/ZEN00001');
 
         $this->assertStatus(200, $response);
         $this->assertMatchesContract('GET', '/api/tasks/{key}');
@@ -77,7 +77,7 @@ final class TaskCrudTest extends TaskTestCase
     {
         $this->createTask('First', 'Keep me.');
 
-        $response = $this->send('PATCH', '/api/tasks/ZEN00001', ['completed' => true]);
+        $response = $this->request('PATCH', '/api/tasks/ZEN00001', ['completed' => true]);
 
         $this->assertStatus(200, $response);
         $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
@@ -86,18 +86,18 @@ final class TaskCrudTest extends TaskTestCase
         self::assertSame('First', $task['title']);
         self::assertSame('Keep me.', $task['description']);
 
-        self::assertFalse($this->json($this->send('PATCH', '/api/tasks/ZEN00001', ['completed' => false]))['completed']);
+        self::assertFalse($this->json($this->request('PATCH', '/api/tasks/ZEN00001', ['completed' => false]))['completed']);
     }
 
     public function testEditsTheTitleAndClearsTheDescription(): void
     {
         $this->createTask('First', 'Old text.');
 
-        $task = $this->json($this->send('PATCH', '/api/tasks/ZEN00001', ['title' => 'Renamed', 'description' => '']));
+        $task = $this->json($this->request('PATCH', '/api/tasks/ZEN00001', ['title' => 'Renamed', 'description' => '']));
 
         self::assertSame('Renamed', $task['title']);
         self::assertSame('', $task['description']);
-        self::assertSame('Renamed', $this->json($this->send('GET', '/api/tasks/ZEN00001'))['title']);
+        self::assertSame('Renamed', $this->json($this->request('GET', '/api/tasks/ZEN00001'))['title']);
     }
 
     public function testTrimsTitleAndDescription(): void
@@ -110,7 +110,7 @@ final class TaskCrudTest extends TaskTestCase
 
     public function testRejectsABlankTitle(): void
     {
-        $response = $this->send('POST', '/api/tasks', ['title' => '   ']);
+        $response = $this->request('POST', '/api/tasks', ['title' => '   ']);
 
         $this->assertStatus(422, $response);
         $this->assertMatchesContract('POST', '/api/tasks');
@@ -121,16 +121,16 @@ final class TaskCrudTest extends TaskTestCase
 
     public function testRejectsTooLongFields(): void
     {
-        $this->assertStatus(422, $this->send('POST', '/api/tasks', ['title' => str_repeat('a', 256)]));
-        $this->assertStatus(422, $this->send('POST', '/api/tasks', ['title' => 'Ok', 'description' => str_repeat('a', 10001)]));
-        $this->assertStatus(201, $this->send('POST', '/api/tasks', ['title' => str_repeat('a', 255), 'description' => str_repeat('a', 10000)]));
+        $this->assertStatus(422, $this->request('POST', '/api/tasks', ['title' => str_repeat('a', 256)]));
+        $this->assertStatus(422, $this->request('POST', '/api/tasks', ['title' => 'Ok', 'description' => str_repeat('a', 10001)]));
+        $this->assertStatus(201, $this->request('POST', '/api/tasks', ['title' => str_repeat('a', 255), 'description' => str_repeat('a', 10000)]));
     }
 
     public function testRejectsAnUpdateWithoutKnownFields(): void
     {
         $this->createTask('First');
 
-        $response = $this->send('PATCH', '/api/tasks/ZEN00001', ['complete' => true]);
+        $response = $this->request('PATCH', '/api/tasks/ZEN00001', ['complete' => true]);
 
         $this->assertStatus(422, $response);
         $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
@@ -153,7 +153,7 @@ final class TaskCrudTest extends TaskTestCase
     {
         $this->createTask('First');
 
-        $response = $this->send('PATCH', '/api/tasks/ZEN00001', $body);
+        $response = $this->request('PATCH', '/api/tasks/ZEN00001', $body);
 
         $this->assertStatus(422, $response);
         $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
@@ -166,29 +166,29 @@ final class TaskCrudTest extends TaskTestCase
     {
         $this->createTask('First');
 
-        $response = $this->send('PATCH', '/api/tasks/ZEN00001', ['title' => null, 'completed' => 'yes']);
+        $response = $this->request('PATCH', '/api/tasks/ZEN00001', ['title' => null, 'completed' => 'yes']);
 
         $this->assertStatus(422, $response);
         $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
         $violations = $this->json($response)['violations'];
         self::assertIsArray($violations);
         self::assertEqualsCanonicalizing(['title', 'completed'], $this->paths($violations));
-        self::assertSame('First', $this->json($this->send('GET', '/api/tasks/ZEN00001'))['title']);
+        self::assertSame('First', $this->json($this->request('GET', '/api/tasks/ZEN00001'))['title']);
     }
 
     public function testAPatchToAMissingTaskIsNotFoundBeforeTheBodyIsChecked(): void
     {
         // ADR-0005: for PATCH, 404 comes before 400/422; there is nothing to validate a change for.
-        $this->assertStatus(404, $this->send('PATCH', '/api/tasks/ZEN00099', ['title' => '']));
+        $this->assertStatus(404, $this->request('PATCH', '/api/tasks/ZEN00099', ['title' => '']));
         $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
-        $this->assertStatus(404, $this->send('PATCH', '/api/tasks/ZEN00099', '{not json'));
+        $this->assertStatus(404, $this->request('PATCH', '/api/tasks/ZEN00099', '{not json'));
     }
 
     public function testRejectsInvalidJsonInAnUpdate(): void
     {
         $this->createTask('First');
 
-        $this->assertStatus(400, $this->send('PATCH', '/api/tasks/ZEN00001', '{not json'));
+        $this->assertStatus(400, $this->request('PATCH', '/api/tasks/ZEN00001', '{not json'));
         $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
     }
 
@@ -196,7 +196,7 @@ final class TaskCrudTest extends TaskTestCase
     {
         $this->createTask('First', 'Old.');
 
-        $task = $this->json($this->send('PATCH', '/api/tasks/ZEN00001', ['description' => '  New.  ']));
+        $task = $this->json($this->request('PATCH', '/api/tasks/ZEN00001', ['description' => '  New.  ']));
 
         self::assertSame('First', $task['title']);
         self::assertSame('New.', $task['description']);
@@ -207,17 +207,17 @@ final class TaskCrudTest extends TaskTestCase
     {
         $this->createTask('First');
 
-        self::assertSame('Renamed', $this->json($this->send('PATCH', '/api/tasks/ZEN00001', ['title' => "  Renamed\n"]))['title']);
-        $this->assertStatus(422, $this->send('PATCH', '/api/tasks/ZEN00001', ['title' => '   ']));
-        $this->assertStatus(422, $this->send('PATCH', '/api/tasks/ZEN00001', ['title' => str_repeat('a', 256)]));
-        $this->assertStatus(422, $this->send('PATCH', '/api/tasks/ZEN00001', ['description' => str_repeat('a', 10001)]));
-        $this->assertStatus(200, $this->send('PATCH', '/api/tasks/ZEN00001', ['title' => str_repeat('é', 255), 'description' => str_repeat('é', 10000)]));
+        self::assertSame('Renamed', $this->json($this->request('PATCH', '/api/tasks/ZEN00001', ['title' => "  Renamed\n"]))['title']);
+        $this->assertStatus(422, $this->request('PATCH', '/api/tasks/ZEN00001', ['title' => '   ']));
+        $this->assertStatus(422, $this->request('PATCH', '/api/tasks/ZEN00001', ['title' => str_repeat('a', 256)]));
+        $this->assertStatus(422, $this->request('PATCH', '/api/tasks/ZEN00001', ['description' => str_repeat('a', 10001)]));
+        $this->assertStatus(200, $this->request('PATCH', '/api/tasks/ZEN00001', ['title' => str_repeat('é', 255), 'description' => str_repeat('é', 10000)]));
     }
 
     public function testLimitsCountCharactersNotBytes(): void
     {
-        $this->assertStatus(201, $this->send('POST', '/api/tasks', ['title' => str_repeat('é', 255), 'description' => str_repeat('é', 10000)]));
-        $this->assertStatus(422, $this->send('POST', '/api/tasks', ['title' => str_repeat('é', 256)]));
+        $this->assertStatus(201, $this->request('POST', '/api/tasks', ['title' => str_repeat('é', 255), 'description' => str_repeat('é', 10000)]));
+        $this->assertStatus(422, $this->request('POST', '/api/tasks', ['title' => str_repeat('é', 256)]));
     }
 
     public function testAnUpdateMovesUpdatedAtButNotCreatedAt(): void
@@ -225,7 +225,7 @@ final class TaskCrudTest extends TaskTestCase
         $created = $this->createTask('First');
         sleep(1); // timestamps have whole seconds
 
-        $updated = $this->json($this->send('PATCH', '/api/tasks/ZEN00001', ['completed' => true]));
+        $updated = $this->json($this->request('PATCH', '/api/tasks/ZEN00001', ['completed' => true]));
 
         self::assertSame($created['createdAt'], $updated['createdAt']);
         self::assertIsString($created['updatedAt']);
@@ -236,18 +236,18 @@ final class TaskCrudTest extends TaskTestCase
     public function testTrimsUnicodeWhitespace(): void
     {
         self::assertSame('Hi', $this->createTask("\u{2003}Hi\u{00A0}")['title']);
-        $this->assertStatus(422, $this->send('POST', '/api/tasks', ['title' => "\u{00A0}"]));
+        $this->assertStatus(422, $this->request('POST', '/api/tasks', ['title' => "\u{00A0}"]));
     }
 
     public function testRejectsControlCharacters(): void
     {
         // PostgreSQL would silently cut a text off at a NUL byte.
-        $this->assertStatus(422, $this->send('POST', '/api/tasks', ['title' => "a\u{0000}b"]));
+        $this->assertStatus(422, $this->request('POST', '/api/tasks', ['title' => "a\u{0000}b"]));
         $this->assertMatchesContract('POST', '/api/tasks');
-        $this->assertStatus(422, $this->send('POST', '/api/tasks', ['title' => 'Ok', 'description' => "a\u{0007}b"]));
+        $this->assertStatus(422, $this->request('POST', '/api/tasks', ['title' => 'Ok', 'description' => "a\u{0007}b"]));
 
         $this->createTask('First');
-        $this->assertStatus(422, $this->send('PATCH', '/api/tasks/ZEN00001', ['title' => "a\u{0000}b"]));
+        $this->assertStatus(422, $this->request('PATCH', '/api/tasks/ZEN00001', ['title' => "a\u{0000}b"]));
 
         // Line breaks and tabs are ordinary text in a description.
         self::assertSame("Line one\n\tLine two", $this->createTask('Second', "Line one\n\tLine two")['description']);
@@ -257,9 +257,9 @@ final class TaskCrudTest extends TaskTestCase
     {
         $this->createTask('First');
 
-        $this->assertStatus(404, $this->send('GET', '/api/tasks/ZEN1'));
+        $this->assertStatus(404, $this->request('GET', '/api/tasks/ZEN1'));
         $this->assertMatchesContract('GET', '/api/tasks/{key}');
-        $this->assertStatus(404, $this->send('GET', '/api/tasks/ZEN99999999999'));
+        $this->assertStatus(404, $this->request('GET', '/api/tasks/ZEN99999999999'));
     }
 
     /**

@@ -38,8 +38,7 @@ export interface paths {
         /**
          * Log in
          * @description Starts a new session. When the request carries a session of another user, the session id
-         *     is regenerated and that session's `csrfToken` is no longer valid; always use the token
-         *     from this response.
+         *     is regenerated.
          */
         post: operations["login"];
         delete?: never;
@@ -77,8 +76,8 @@ export interface paths {
         };
         /**
          * Get the current session
-         * @description Returns the logged-in user and the session's CSRF token. The frontend calls it on start
-         *     to find out whether the user is logged in.
+         * @description Returns the logged-in user. The frontend calls it on start to find out whether the user
+         *     is logged in.
          */
         get: operations["getSession"];
         put?: never;
@@ -193,11 +192,6 @@ export interface components {
         };
         Session: {
             user: components["schemas"]["User"];
-            /**
-             * @description Send it as `X-CSRF-Token` on state-changing requests. Keep it in memory.
-             * @example 9b2e5d1a7c…
-             */
-            csrfToken: string;
         };
         Task: {
             /**
@@ -330,8 +324,8 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description The `X-CSRF-Token` header is missing or does not match the session. */
-        CsrfTokenInvalid: {
+        /** @description The request did not come from the API's own origin (CSRF). */
+        CrossOrigin: {
             headers: {
                 [name: string]: unknown;
             };
@@ -341,7 +335,7 @@ export interface components {
                  *       "type": "about:blank",
                  *       "title": "Forbidden",
                  *       "status": 403,
-                 *       "detail": "Invalid CSRF token."
+                 *       "detail": "Send changes from the app’s own pages."
                  *     }
                  */
                 "application/problem+json": components["schemas"]["Problem"];
@@ -471,6 +465,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["CrossOrigin"];
             /** @description The username is already taken. */
             409: {
                 headers: {
@@ -550,6 +545,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            403: components["responses"]["CrossOrigin"];
             415: components["responses"]["UnsupportedMediaType"];
             429: components["responses"]["TooManyRequests"];
         };
@@ -571,7 +567,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["CsrfTokenInvalid"];
+            403: components["responses"]["CrossOrigin"];
             /**
              * @description Any method other than `POST`, so that a link or image on another site cannot log the
              *     user out (the session cookie is sent on top-level navigation with `SameSite=Lax`).
@@ -671,7 +667,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["CsrfTokenInvalid"];
+            403: components["responses"]["CrossOrigin"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
         };
@@ -729,7 +725,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["CsrfTokenInvalid"];
+            403: components["responses"]["CrossOrigin"];
             404: components["responses"]["TaskNotFound"];
         };
     };
@@ -764,7 +760,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["CsrfTokenInvalid"];
+            403: components["responses"]["CrossOrigin"];
             404: components["responses"]["TaskNotFound"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];

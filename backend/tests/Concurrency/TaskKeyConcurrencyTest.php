@@ -59,8 +59,8 @@ final class TaskKeyConcurrencyTest extends TestCase
 
         $multi = curl_multi_init();
         $handles = [];
-        foreach ($sessions as $i => [$cookie, $token]) {
-            $handle = $this->jsonRequest('POST', '/api/tasks', ['title' => 'Parallel '.$i], $cookie, $token);
+        foreach ($sessions as $i => $cookie) {
+            $handle = $this->jsonRequest('POST', '/api/tasks', ['title' => 'Parallel '.$i], $cookie);
             curl_multi_add_handle($multi, $handle);
             $handles[] = $handle;
         }
@@ -94,8 +94,8 @@ final class TaskKeyConcurrencyTest extends TestCase
         self::assertSame(self::REQUESTS, (int) $counter->fetchColumn(), 'The counter matches the tasks created.');
     }
 
-    /** @return array{string, string} the session cookie and the CSRF token */
-    private function logIn(): array
+    /** @return string the session cookie */
+    private function logIn(): string
     {
         $handle = $this->jsonRequest('POST', '/api/auth/login', ['username' => $this->username, 'password' => self::PASSWORD]);
         curl_setopt($handle, \CURLOPT_HEADER, true);
@@ -106,23 +106,17 @@ final class TaskKeyConcurrencyTest extends TestCase
         if (1 !== preg_match('/^Set-Cookie: (zentask_session=[^;]+)/mi', substr($response, 0, $headerSize), $cookie)) {
             self::fail('Login sets no session cookie.');
         }
-        $body = json_decode(substr($response, $headerSize), true);
-        self::assertIsArray($body);
-        self::assertIsString($body['csrfToken'] ?? null);
 
-        return [$cookie[1], $body['csrfToken']];
+        return $cookie[1];
     }
 
     /**
      * @param non-empty-string      $method
      * @param array<string, string> $body
      */
-    private function jsonRequest(string $method, string $path, array $body, ?string $cookie = null, ?string $token = null): \CurlHandle
+    private function jsonRequest(string $method, string $path, array $body, ?string $cookie = null): \CurlHandle
     {
-        $headers = ['Content-Type: application/json'];
-        if (null !== $token) {
-            $headers[] = 'X-CSRF-Token: '.$token;
-        }
+        $headers = ['Content-Type: application/json', 'Sec-Fetch-Site: same-origin'];
 
         $handle = curl_init($this->baseUrl.$path);
         curl_setopt_array($handle, [

@@ -10,10 +10,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Base class for HTTP tests of the API: JSON requests, the session's CSRF token, and checks
- * against the OpenAPI contract.
- */
+/** Base class for HTTP tests of the API: same-origin JSON requests checked against the contract. */
 abstract class ApiTestCase extends WebTestCase
 {
     protected const string PASSWORD = 'correct horse battery';
@@ -31,41 +28,34 @@ abstract class ApiTestCase extends WebTestCase
     }
 
     /**
-     * Sends a JSON request. Pass a string to send a raw body.
+     * Sends a JSON request from the app's own pages, as a browser marks it. Pass a string to send a
+     * raw body, and a null header to leave it out.
      *
-     * @param array<mixed>|string|null $body
-     * @param array<string, string>    $headers
+     * @param array<mixed>|string|null   $body
+     * @param array<string, string|null> $headers
      */
     protected function request(string $method, string $uri, array|string|null $body = null, array $headers = []): Response
     {
         $server = null === $body ? [] : ['CONTENT_TYPE' => 'application/json'];
-        foreach ($headers as $name => $value) {
+        foreach (array_filter($headers + ['Sec-Fetch-Site' => 'same-origin'], is_string(...)) as $name => $value) {
             // PHP exposes Content-Type without the HTTP_ prefix.
             $key = 'Content-Type' === $name ? 'CONTENT_TYPE' : 'HTTP_'.strtoupper(str_replace('-', '_', $name));
             $server[$key] = $value;
         }
         $content = \is_array($body) ? json_encode($body, \JSON_THROW_ON_ERROR) : $body;
+        // BrowserKit would send the previous URL as Referer, which the origin check also reads.
+        $this->client->getHistory()->clear();
 
         $this->client->request($method, $uri, server: $server, content: $content);
 
         return $this->client->getResponse();
     }
 
-    /** Registers a user (which logs them in) and returns the session's CSRF token. */
-    protected function register(string $username = 'Anette', string $password = self::PASSWORD): string
+    /** Registers a user, which logs them in. */
+    protected function register(string $username = 'Anette', string $password = self::PASSWORD): void
     {
         $response = $this->request('POST', '/api/auth/register', ['username' => $username, 'password' => $password]);
         self::assertSame(Response::HTTP_CREATED, $response->getStatusCode(), (string) $response->getContent());
-
-        return $this->csrfToken($response);
-    }
-
-    protected function csrfToken(Response $response): string
-    {
-        $token = $this->json($response)['csrfToken'] ?? null;
-        self::assertIsString($token);
-
-        return $token;
     }
 
     /** @return array<mixed> */

@@ -16,11 +16,11 @@ info:
     `SameSite=Lax` session cookie that the browser sends back automatically. Nothing is stored in
     `localStorage`.
 
-    **CSRF.** Every state-changing request made inside a session (`POST`, `PATCH`, `DELETE`,
-    including `logout`) must carry the session's token in the `X-CSRF-Token` header. The token is
-    returned as `csrfToken` by `register`, `login` and `GET /api/auth/me`; keep it in memory and
-    fetch it again from `/api/auth/me` after a page reload. Without a valid session the answer is
-    `401` (log in again); with a session but a missing or wrong token it is `403`.
+    **CSRF.** Every state-changing request (`POST`, `PATCH`, `DELETE`, including `login`,
+    `register` and `logout`) must come from the API's own origin, as the browser reports it in
+    `Sec-Fetch-Site`, or else in `Origin` or `Referer`. Any other request is `403`, before the
+    session is checked. There is no token to send: a page served from the same origin passes.
+    A request from the right origin without a valid session is `401` (log in again).
 
     **Ownership.** A user only ever sees their own tasks. A task that belongs to someone else is
     reported exactly like one that does not exist: `404`.
@@ -80,6 +80,8 @@ paths:
                 title: Conflict
                 status: 409
                 detail: This username is already taken.
+        '403':
+          $ref: '#/components/responses/CrossOrigin'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -94,8 +96,7 @@ paths:
       summary: Log in
       description: |
         Starts a new session. When the request carries a session of another user, the session id
-        is regenerated and that session's `csrfToken` is no longer valid; always use the token
-        from this response.
+        is regenerated.
       security: []
       requestBody:
         required: true
@@ -135,6 +136,8 @@ paths:
                 title: Unauthorized
                 status: 401
                 detail: Invalid username or password.
+        '403':
+          $ref: '#/components/responses/CrossOrigin'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '429':
@@ -148,14 +151,13 @@ paths:
       description: Ends the session and expires the session cookie.
       security:
         - sessionCookie: []
-          csrfToken: []
       responses:
         '204':
           description: Logged out.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/CsrfTokenInvalid'
+          $ref: '#/components/responses/CrossOrigin'
         '405':
           description: |
             Any method other than `POST`, so that a link or image on another site cannot log the
@@ -184,8 +186,8 @@ paths:
       operationId: getSession
       summary: Get the current session
       description: |
-        Returns the logged-in user and the session's CSRF token. The frontend calls it on start
-        to find out whether the user is logged in.
+        Returns the logged-in user. The frontend calls it on start to find out whether the user
+        is logged in.
       security:
         - sessionCookie: []
       responses:
@@ -226,7 +228,6 @@ paths:
         even after the task holding one is deleted (ADR-0006).
       security:
         - sessionCookie: []
-          csrfToken: []
       requestBody:
         required: true
         content:
@@ -254,7 +255,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/CsrfTokenInvalid'
+          $ref: '#/components/responses/CrossOrigin'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
@@ -289,7 +290,6 @@ paths:
         or incomplete is `{"completed": true}` or `{"completed": false}`.
       security:
         - sessionCookie: []
-          csrfToken: []
       requestBody:
         required: true
         content:
@@ -318,7 +318,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/CsrfTokenInvalid'
+          $ref: '#/components/responses/CrossOrigin'
         '404':
           $ref: '#/components/responses/TaskNotFound'
         '415':
@@ -332,14 +332,13 @@ paths:
       description: Deletes the task for good. Its key is never given to another task.
       security:
         - sessionCookie: []
-          csrfToken: []
       responses:
         '204':
           description: Task deleted.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/CsrfTokenInvalid'
+          $ref: '#/components/responses/CrossOrigin'
         '404':
           $ref: '#/components/responses/TaskNotFound'
 
@@ -379,13 +378,6 @@ components:
       description: |
         Session cookie set by `register` and `login`: `HttpOnly`, `SameSite=Lax`, `Path=/`.
         `Secure` is off only because local development runs over plain HTTP.
-    csrfToken:
-      type: apiKey
-      in: header
-      name: X-CSRF-Token
-      description: |
-        The session's CSRF token (`csrfToken` from `register`, `login` or `GET /api/auth/me`).
-        Required on every state-changing request made inside a session.
 
   parameters:
     TaskKey:
@@ -439,14 +431,10 @@ components:
 
     Session:
       type: object
-      required: [user, csrfToken]
+      required: [user]
       properties:
         user:
           $ref: '#/components/schemas/User'
-        csrfToken:
-          type: string
-          description: Send it as `X-CSRF-Token` on state-changing requests. Keep it in memory.
-          example: 9b2e5d1a7c…
 
     Task:
       type: object
@@ -610,8 +598,8 @@ components:
             title: Unauthorized
             status: 401
             detail: Log in to continue.
-    CsrfTokenInvalid:
-      description: The `X-CSRF-Token` header is missing or does not match the session.
+    CrossOrigin:
+      description: The request did not come from the API's own origin (CSRF).
       content:
         application/problem+json:
           schema:
@@ -620,7 +608,7 @@ components:
             type: about:blank
             title: Forbidden
             status: 403
-            detail: Invalid CSRF token.
+            detail: Send changes from the app’s own pages.
     TaskNotFound:
       description: The current user has no task with this key (it may belong to someone else).
       content:
