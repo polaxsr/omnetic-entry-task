@@ -1,10 +1,10 @@
 import {Navigate, Route, Routes} from 'react-router';
 import {AppLayout} from './layouts/AppLayout';
-import {LoginPage} from './pages/auth/LoginPage';
-import {RegisterPage} from './pages/auth/RegisterPage';
-import {TaskDetailPage} from './pages/tasks/TaskDetailPage';
-import {TaskFormPage} from './pages/tasks/TaskFormPage';
-import {TaskListPage} from './pages/tasks/TaskListPage';
+import {LoginPage} from './features/auth/LoginPage';
+import {RegisterPage} from './features/auth/RegisterPage';
+import {TaskDetailPage} from './features/tasks/TaskDetailPage';
+import {TaskFormPage} from './features/tasks/TaskFormPage';
+import {TaskListPage} from './features/tasks/TaskListPage';
 import {PublicOnly} from './routes/PublicOnly';
 import {RequireAuth} from './routes/RequireAuth';
 

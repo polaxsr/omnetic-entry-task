@@ -10,7 +10,7 @@ import {Card} from '../../components/Card';
 import {TextArea, TextField} from '../../components/Field';
 import {IconButton} from '../../components/IconButton';
 import {PageTitle} from '../../components/PageTitle';
-import {errorMessage} from '../errorMessage';
+import {errorMessage} from '../../api/errorMessage';
 import {TaskLoadError} from './TaskLoadError';
 import styles from './Tasks.module.css';
 

@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {useTranslation} from 'react-i18next';
 import {toApiError, type ApiError} from '../../api/apiError';
-import {errorMessage} from '../errorMessage';
+import {errorMessage} from '../../api/errorMessage';
 import type {Credentials} from '../../api/types';
 import {Alert} from '../../components/Alert';
 import {Button} from '../../components/Button';
