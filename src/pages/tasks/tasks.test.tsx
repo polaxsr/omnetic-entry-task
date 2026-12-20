@@ -515,7 +515,7 @@ it('sends one update when a checkbox is clicked twice while the first is running
 describe('session that ends under the user', () => {
   it('says so on the login page, and returns to the form after logging in again', async () => {
     const canned = answers({
-      'POST /auth/login': {data: {user: {username: 'Anette'}, csrfToken: 'token-2'}},
+      'POST /auth/login': {data: {user: {username: 'Anette'}}},
     });
     mockAnswer.mockImplementation((args) => {
       if (typeof args === 'object' && args.url === '/tasks') {

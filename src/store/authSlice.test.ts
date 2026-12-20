@@ -40,7 +40,7 @@ describe('auth state', () => {
     mockFetch((request) =>
       request.url.endsWith('/auth/me')
         ? new Promise<Response>((resolve) => (answerSessionCheck = resolve))
-        : json(200, {...session, csrfToken: 'token-2'})
+        : json(200, session)
     );
     const store = setupStore({auth: anonymousAuth});
     const sessionCheck = store.dispatch(api.endpoints.getSession.initiate());
@@ -49,7 +49,7 @@ describe('auth state', () => {
     answerSessionCheck(problem(401, 'Unauthorized'));
     await sessionCheck;
 
-    expect(store.getState().auth).toEqual({...authenticatedAuth, csrfToken: 'token-2'});
+    expect(store.getState().auth).toEqual(authenticatedAuth);
   });
 
   it('ignores a late session check that names another user', async () => {
@@ -57,16 +57,16 @@ describe('auth state', () => {
     mockFetch((request) =>
       request.url.endsWith('/auth/me')
         ? new Promise<Response>((resolve) => (answerSessionCheck = resolve))
-        : json(200, {...session, csrfToken: 'token-2'})
+        : json(200, session)
     );
     const store = setupStore({auth: anonymousAuth});
     const sessionCheck = store.dispatch(api.endpoints.getSession.initiate());
 
     await store.dispatch(api.endpoints.login.initiate({username: 'Anette', password: 'secret'}));
-    answerSessionCheck(json(200, {user: {username: 'Bob'}, csrfToken: 'token-bob'}));
+    answerSessionCheck(json(200, {user: {username: 'Bob'}}));
     await sessionCheck;
 
-    expect(store.getState().auth).toEqual({...authenticatedAuth, csrfToken: 'token-2'});
+    expect(store.getState().auth).toEqual(authenticatedAuth);
   });
 
   it('stays anonymous after a failed login', async () => {
@@ -87,7 +87,7 @@ describe('auth state', () => {
     expect(store.getState().auth).toEqual(authenticatedAuth);
   });
 
-  it('forgets the user and the token on logout, and remembers that the user left', async () => {
+  it('forgets the user on logout, and remembers that the user left', async () => {
     mockFetch(noContent);
     const store = setupStore({auth: authenticatedAuth});
 
@@ -103,22 +103,6 @@ describe('auth state', () => {
     await store.dispatch(api.endpoints.logout.initiate());
 
     expect(store.getState().auth).toEqual({...anonymousAuth, loggedOut: true});
-  });
-
-  it('logs out with a renewed token when the old one is stale', async () => {
-    mockFetch((request) => {
-      if (request.url.endsWith('/auth/me')) {
-        return json(200, {...session, csrfToken: 'token-2'});
-      }
-      return request.headers.get('X-CSRF-Token') === 'token-2'
-        ? noContent()
-        : problem(403, 'Forbidden');
-    });
-    const store = setupStore({auth: authenticatedAuth});
-
-    await store.dispatch(api.endpoints.logout.initiate());
-
-    expect(store.getState().auth.status).toBe('anonymous');
   });
 
   it('stays logged in when logout cannot reach the API', async () => {

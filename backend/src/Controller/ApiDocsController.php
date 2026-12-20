@@ -10,7 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Swagger UI for the contract served by OpenApiController.
  *
- * The page runs on the API's origin, where a script could read the session's CSRF token, so the
+ * The page runs on the API's origin, where a script passes the same-origin CSRF check, so the
  * CDN files are pinned with Subresource Integrity and a Content-Security-Policy allows nothing
  * else. Upgrading Swagger UI means updating the version and both hashes together.
  */
