@@ -14,7 +14,7 @@ final class TaskOwnershipTest extends TaskTestCase
 
         $this->actAsNewUser('Bob');
         self::assertSame('ZEN00001', $this->createTask('Bob’s first')['key']);
-        self::assertSame('Bob’s first', $this->json($this->send('GET', '/api/tasks/ZEN00001'))['title']);
+        self::assertSame('Bob’s first', $this->json($this->request('GET', '/api/tasks/ZEN00001'))['title']);
     }
 
     public function testAnotherUsersTaskIsNotFound(): void
@@ -24,16 +24,16 @@ final class TaskOwnershipTest extends TaskTestCase
         $this->createTask('Private');
 
         $this->actAsNewUser('Bob');
-        self::assertSame([], $this->json($this->send('GET', '/api/tasks'))['items']);
+        self::assertSame([], $this->json($this->request('GET', '/api/tasks'))['items']);
 
-        $this->assertStatus(404, $this->send('GET', '/api/tasks/ZEN00002'));
+        $this->assertStatus(404, $this->request('GET', '/api/tasks/ZEN00002'));
         $this->assertMatchesContract('GET', '/api/tasks/{key}');
-        $this->assertStatus(404, $this->send('PATCH', '/api/tasks/ZEN00002', ['title' => 'Mine now']));
+        $this->assertStatus(404, $this->request('PATCH', '/api/tasks/ZEN00002', ['title' => 'Mine now']));
         $this->assertMatchesContract('PATCH', '/api/tasks/{key}');
-        $this->assertStatus(404, $this->send('DELETE', '/api/tasks/ZEN00002'));
+        $this->assertStatus(404, $this->request('DELETE', '/api/tasks/ZEN00002'));
         $this->assertMatchesContract('DELETE', '/api/tasks/{key}');
 
         $this->actAs('Anette');
-        self::assertSame('Private', $this->json($this->send('GET', '/api/tasks/ZEN00002'))['title']);
+        self::assertSame('Private', $this->json($this->request('GET', '/api/tasks/ZEN00002'))['title']);
     }
 }

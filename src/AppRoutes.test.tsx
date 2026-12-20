@@ -108,7 +108,7 @@ describe('routes', () => {
     fireEvent.change(name, {target: {value: 'Anette’s draft'}});
 
     act(() => {
-      store.dispatch(sessionRefreshed({user: {username: 'Bob'}, csrfToken: 'bob-token'}));
+      store.dispatch(sessionRefreshed({user: {username: 'Bob'}}));
     });
 
     expect(await screen.findByLabelText('Task name')).toHaveValue('');

@@ -18,6 +18,9 @@ final readonly class LogoutResponseSubscriber implements EventSubscriberInterfac
 
     public function onLogout(LogoutEvent $event): void
     {
+        // SameOriginCsrfListener would store its check in the fresh session and keep it alive.
+        // The attribute is named after csrf_protection.cookie_name (csrf_protection.yaml).
+        $event->getRequest()->attributes->remove('csrf-token');
         $event->setResponse(new Response(null, Response::HTTP_NO_CONTENT));
     }
 }

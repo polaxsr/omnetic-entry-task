@@ -6,9 +6,9 @@ How Zentask is tested, what each layer proves, and the manual end-to-end pass.
 
 | Layer    | Command                                     | What it proves                                                                                                                                                                                                                                                            |
 | -------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend  | `npm run backend:check`                     | PHPUnit (87 tests) against PostgreSQL: auth, CSRF, ownership, task keys under concurrency, Problem Details, the responses checked against `docs/api/openapi.yaml`. Also PHP CS Fixer and PHPStan.                                                                         |
+| Backend  | `npm run backend:check`                     | PHPUnit (104 tests) against PostgreSQL: auth, CSRF, ownership, task keys under concurrency, Problem Details, the responses checked against `docs/api/openapi.yaml`. Also PHP CS Fixer and PHPStan.                                                                        |
 | Contract | `npm run api:lint`                          | The OpenAPI contract passes Redocly, and `src/api/schema.d.ts` matches it.                                                                                                                                                                                                |
-| Frontend | `npm test`                                  | Jest (123 tests): utilities, the API client and session handling (Node environment, `src/test/fetchMock.ts`), components, and screens. Screens run the whole app, with its real store, router and RTK Query hooks, against canned API answers (`src/test/cannedApi.tsx`). |
+| Frontend | `npm test`                                  | Jest (120 tests): utilities, the API client and session handling (Node environment, `src/test/fetchMock.ts`), components, and screens. Screens run the whole app, with its real store, router and RTK Query hooks, against canned API answers (`src/test/cannedApi.tsx`). |
 | Static   | `npm run lint`, `format:check`, `typecheck` | ESLint, Prettier, TypeScript.                                                                                                                                                                                                                                             |
 
 Rules were checked with hand-made mutations: break the rule in the code, and confirm that a test
@@ -41,10 +41,12 @@ step passed except where noted.
    `ZEN00002` of their own (keys are per user, ADR-0006).
    - Opening `/tasks/ZEN00002`, the first user's task, shows "Task not found". So does its edit page.
    - `PATCH` and `DELETE` on it through the API return 404.
-8. **Expired session.** End the session in another tab, then submit a new task.
-   - The app goes to `/login` and says "Your session has ended. Log in again to continue."
-   - Logging in returns to the form.
-   - **Known limitation:** the typed text is lost.
+8. **Another tab.** Open the app in two tabs, both on `/tasks/new`.
+   - Log out in one: the other goes to `/login` at once and says "Your session has ended. Log in
+     again to continue." Logging in returns to the form. **Known limitation:** the typed text
+     is lost.
+   - Log in as another user in one: the other shows that user's list, with no task or draft of
+     the previous user left on screen.
 9. **Keyboard only.** Tab goes through: logo, account menu, Add task, then for each row its
    checkbox, title link and actions. Every element shows the focus ring. Enter opens the menu,
    the arrows move through it, and Escape closes it and returns focus to its button.

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../schema.json
 # Session-based auth for the JSON API (ADR-0003, ADR-0005). The checks that must run before the
-# firewall (415, CSRF, logout by POST only) live in App\Security\ApiRequestGuard.
+# firewall (415, same-origin CSRF, logout by POST only) live in App\Security\ApiRequestGuard.
 security:
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
@@ -22,9 +22,8 @@ security:
             user_checker_on_refresh: true
             entry_point: App\Security\ApiEntryPoint
             json_login:
+                # No success_handler: the request goes on to LoginController.
                 check_path: /api/auth/login
-                # No success_handler: App\Security\LoginResponseSubscriber builds the response
-                # after Symfony has rotated the session and cleared the old CSRF tokens.
                 failure_handler: App\Security\LoginFailureHandler
             login_throttling:
                 # Written out although 5 is the default: ADR-0005 relies on it (backend/AGENTS.md).

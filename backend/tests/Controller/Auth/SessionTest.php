@@ -14,7 +14,7 @@ final class SessionTest extends ApiTestCase
         $this->assertMatchesContract('GET', '/api/auth/me');
     }
 
-    public function testMeReturnsTheUserAndAWorkingToken(): void
+    public function testMeReturnsTheUser(): void
     {
         $this->register('Anette');
 
@@ -22,41 +22,41 @@ final class SessionTest extends ApiTestCase
 
         $this->assertStatus(200, $me);
         $this->assertMatchesContract('GET', '/api/auth/me');
-        $this->assertStatus(204, $this->request('POST', '/api/auth/logout', headers: ['X-CSRF-Token' => $this->csrfToken($me)]));
+        self::assertSame(['user' => ['username' => 'Anette']], $this->json($me));
     }
 
     public function testLogoutEndsTheSession(): void
     {
-        $token = $this->register('Anette');
+        $this->register('Anette');
 
-        $response = $this->request('POST', '/api/auth/logout', headers: ['X-CSRF-Token' => $token]);
+        $response = $this->request('POST', '/api/auth/logout');
 
         $this->assertStatus(204, $response);
         $this->assertMatchesContract('POST', '/api/auth/logout');
+        self::assertSame([], $this->client->getCookieJar()->all(), 'Logout leaves no session cookie.');
         $this->assertStatus(401, $this->request('GET', '/api/auth/me'));
     }
 
-    public function testLogoutWithoutTheTokenIsForbidden(): void
+    public function testLogoutFromAnotherSiteIsForbidden(): void
     {
         $this->register('Anette');
 
-        $this->assertStatus(403, $this->request('POST', '/api/auth/logout'));
+        $this->assertStatus(403, $this->request('POST', '/api/auth/logout', headers: ['Sec-Fetch-Site' => 'cross-site']));
         $this->assertMatchesContract('POST', '/api/auth/logout');
-        $this->assertStatus(403, $this->request('POST', '/api/auth/logout', headers: ['X-CSRF-Token' => 'forged']));
         $this->assertStatus(200, $this->request('GET', '/api/auth/me'));
     }
 
     public function testLogoutWithANonJsonBodyIsRejected(): void
     {
-        $token = $this->register('Anette');
+        $this->register('Anette');
 
-        $this->assertStatus(415, $this->request('POST', '/api/auth/logout', 'bye', ['Content-Type' => 'text/plain', 'X-CSRF-Token' => $token]));
+        $this->assertStatus(415, $this->request('POST', '/api/auth/logout', 'bye', ['Content-Type' => 'text/plain']));
         $this->assertMatchesContract('POST', '/api/auth/logout');
     }
 
     public function testLogoutWithoutASessionIsUnauthorized(): void
     {
-        $this->assertStatus(401, $this->request('POST', '/api/auth/logout', headers: ['X-CSRF-Token' => 'anything']));
+        $this->assertStatus(401, $this->request('POST', '/api/auth/logout'));
         $this->assertMatchesContract('POST', '/api/auth/logout');
     }
 

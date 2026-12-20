@@ -1,5 +1,8 @@
 # yaml-language-server: $schema=../schema.json
-# CSRF tokens are stored in the session and checked by App\Security\ApiRequestGuard against the
-# X-CSRF-Token header (ADR-0005). The recipe's stateless form tokens are not used.
+# The "api" token is checked by origin (Sec-Fetch-Site, then Origin or Referer), with no token in
+# the session: App\Security\ApiRequestGuard asks for it on every change (ADR-0005).
 framework:
-    csrf_protection: true
+    csrf_protection:
+        stateless_token_ids: [api]
+        # The default, written out: LogoutResponseSubscriber removes the request attribute of this name.
+        cookie_name: csrf-token

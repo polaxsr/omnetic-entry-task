@@ -19,7 +19,7 @@ skeleton and are kept, with "Running the app" adapted to Docker.
   but no `Request`, `Response` or other HttpFoundation types. Controllers never call the entity
   manager.
 - `src/Security/`: auth handlers. `ApiRequestGuard` runs before the firewall and enforces JSON
-  bodies (415), the CSRF header (401/403) and logout by POST (ADR-0005); do not move these
+  bodies (415), the same-origin CSRF check (403) and logout by POST (ADR-0005); do not move these
   checks into controllers. There are no voters: ownership is enforced by queries, and
   `src/Http/OwnedTaskResolver.php` turns a `{key}` into the current user's `Task` or a 404.
 - `src/Http/`: HTTP helpers shared by controllers and subscribers, such as `Problem`, the only
