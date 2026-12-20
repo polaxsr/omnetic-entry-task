@@ -84,7 +84,7 @@ function TaskForm({task}: {task?: Task}) {
       void navigate('/');
     } catch (error) {
       focusFirstError.current = true;
-      setFailure(toApiError(error as Parameters<typeof toApiError>[0]));
+      setFailure(toApiError(error));
     }
   };
 

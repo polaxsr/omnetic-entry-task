@@ -52,7 +52,7 @@ export function CredentialsForm({mode, submit, busy}: CredentialsFormProps) {
       // Success: the auth state changes and the router leaves this page.
     } catch (error) {
       focusFirstError.current = true;
-      setFailure(toApiError(error as Parameters<typeof toApiError>[0]));
+      setFailure(toApiError(error));
     }
   };
 

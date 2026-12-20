@@ -31,7 +31,7 @@ export function useTaskActions() {
       await action();
       return true;
     } catch (failure) {
-      setError(errorMessage(toApiError(failure as Parameters<typeof toApiError>[0]), t));
+      setError(errorMessage(toApiError(failure), t));
       return false;
     } finally {
       pending.current.delete(key);
