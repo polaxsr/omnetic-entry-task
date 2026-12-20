@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import {setupStore} from '../store/store';
-import {anonymousAuth, authenticatedAuth} from '../test/authStates';
+import {authenticatedAuth, sessionEndedAuth} from '../test/authStates';
 import {mockFetch, problem} from '../test/fetchMock';
 import {api} from './api';
 
@@ -11,7 +11,7 @@ describe('base query', () => {
 
     await store.dispatch(api.endpoints.listTasks.initiate());
 
-    expect(store.getState().auth).toEqual({...anonymousAuth, sessionEnded: true});
+    expect(store.getState().auth).toEqual(sessionEndedAuth);
   });
 
   it('sends no CSRF token: the API checks the origin instead', async () => {

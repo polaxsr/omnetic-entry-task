@@ -3,6 +3,7 @@ import {Link} from 'react-router';
 import {useLogoutMutation} from '../api/api';
 import wordmark from '../assets/wordmark.svg';
 import {useAppSelector} from '../store/store';
+import {selectUser} from '../store/authSlice';
 import {Menu} from './Menu';
 import styles from './TopBar.module.css';
 
@@ -19,7 +20,7 @@ export function initials(username: string): string {
  */
 export function TopBar() {
   const {t} = useTranslation();
-  const user = useAppSelector((state) => state.auth.user);
+  const user = useAppSelector(selectUser);
   const [logout, {isError}] = useLogoutMutation();
 
   return (

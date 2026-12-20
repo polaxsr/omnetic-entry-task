@@ -10,7 +10,9 @@ import {CredentialsForm} from './CredentialsForm';
 export function LoginPage() {
   const {t} = useTranslation();
   const [login, {isLoading}] = useLoginMutation();
-  const sessionEnded = useAppSelector((state) => state.auth.sessionEnded);
+  const sessionEnded = useAppSelector(
+    ({auth}) => auth.status === 'anonymous' && auth.reason === 'sessionEnded'
+  );
 
   return (
     <AuthLayout

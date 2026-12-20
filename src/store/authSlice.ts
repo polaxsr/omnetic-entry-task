@@ -3,41 +3,32 @@ import {api} from '../api/api';
 import type {Session, User} from '../api/types';
 import {sessionExpired, sessionRefreshed} from './authActions';
 
-export interface AuthState {
-  /** `unknown` until `GET /api/auth/me` has answered once. */
-  status: 'unknown' | 'authenticated' | 'anonymous';
-  user: User | null;
-  /**
-   * The user ended the session with Log out. The login page then starts afresh instead of
-   * returning to the page they were on, which may belong to the next user's keys (ADR-0006).
-   */
-  loggedOut: boolean;
-  /**
-   * The session ended under a logged-in user without Log out (it expired, or another tab logged
-   * out). The login page says so, instead of appearing for no visible reason.
-   */
-  sessionEnded: boolean;
-}
+export type AuthState =
+  /** Until `GET /api/auth/me` has answered once. */
+  | {status: 'unknown'}
+  | {status: 'authenticated'; user: User}
+  | {
+      status: 'anonymous';
+      /**
+       * `loggedOut`: the user ended the session with Log out, so the login page starts afresh
+       * instead of returning to a page that may belong to the next user's keys (ADR-0006).
+       * `sessionEnded`: it ended without Log out (it expired, or another tab logged out), so the
+       * login page says so instead of appearing for no visible reason.
+       */
+      reason: 'initial' | 'loggedOut' | 'sessionEnded';
+    };
 
-const initialState: AuthState = {
-  status: 'unknown',
-  user: null,
-  loggedOut: false,
-  sessionEnded: false,
-};
+// Cast, so the state is the whole union and not narrowed to the initial member.
+const initialState = {status: 'unknown'} satisfies AuthState as AuthState;
 
 const loggedIn = (_state: AuthState, {payload}: PayloadAction<Session>): AuthState => ({
   status: 'authenticated',
   user: payload.user,
-  loggedOut: false,
-  sessionEnded: false,
 });
 
-const anonymous = (loggedOut: boolean, sessionEnded = false): AuthState => ({
+const anonymous = (reason: 'initial' | 'loggedOut' | 'sessionEnded'): AuthState => ({
   status: 'anonymous',
-  user: null,
-  loggedOut,
-  sessionEnded,
+  reason,
 });
 
 export const authSlice = createSlice({
@@ -47,19 +38,17 @@ export const authSlice = createSlice({
   extraReducers: (builder) => {
     builder
       // A session that ends without Log out keeps the way back to the page the user was on.
-      .addCase(sessionExpired, (state) =>
-        anonymous(
-          state.status !== 'authenticated' && state.loggedOut,
-          state.status === 'authenticated' || state.sessionEnded
-        )
-      )
+      .addCase(sessionExpired, (state) => {
+        if (state.status === 'authenticated') return anonymous('sessionEnded');
+        return state.status === 'anonymous' ? state : anonymous('initial');
+      })
       .addCase(sessionRefreshed, loggedIn)
       .addMatcher(api.endpoints.login.matchFulfilled, loggedIn)
       .addMatcher(api.endpoints.register.matchFulfilled, loggedIn)
-      .addMatcher(api.endpoints.logout.matchFulfilled, () => anonymous(true))
+      .addMatcher(api.endpoints.logout.matchFulfilled, () => anonymous('loggedOut'))
       // Log out answered 401: the session was already gone, but the user still asked to leave.
       .addMatcher(api.endpoints.logout.matchRejected, (state, {payload}) =>
-        payload?.status === 401 ? anonymous(true) : state
+        payload?.status === 401 ? anonymous('loggedOut') : state
       )
       // The first answer decides the status. A later one may describe a session that a login
       // or logout has replaced since, so it is ignored.
@@ -69,7 +58,10 @@ export const authSlice = createSlice({
       .addMatcher(api.endpoints.getSession.matchRejected, (state, {payload}) =>
         // No session. Any other failure (offline, 5xx) leaves the status unknown, so the app
         // offers a retry instead of a login form that cannot work either.
-        state.status === 'unknown' && payload?.status === 401 ? anonymous(false) : state
+        state.status === 'unknown' && payload?.status === 401 ? anonymous('initial') : state
       );
   },
 });
+
+export const selectUser = ({auth}: {auth: AuthState}): User | null =>
+  auth.status === 'authenticated' ? auth.user : null;

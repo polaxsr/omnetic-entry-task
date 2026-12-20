@@ -1,7 +1,8 @@
 /** @jest-environment node */
 import {api} from '../api/api';
-import {anonymousAuth, authenticatedAuth} from '../test/authStates';
+import {anonymousAuth, authenticatedAuth, sessionEndedAuth} from '../test/authStates';
 import {json, mockFetch, problem} from '../test/fetchMock';
+import {selectUser} from './authSlice';
 import {syncSessionAcrossTabs} from './sessionSync';
 import {setupStore} from './store';
 
@@ -31,9 +32,9 @@ describe('the session across tabs', () => {
     mockFetch(() => json(200, bob));
 
     await bobsTab.dispatch(api.endpoints.login.initiate({username: 'Bob', password: 'secret'}));
-    await until(() => anettesTab.getState().auth.user?.username === 'Bob');
+    await until(() => selectUser(anettesTab.getState())?.username === 'Bob');
 
-    expect(anettesTab.getState().auth.user).toEqual({username: 'Bob'});
+    expect(selectUser(anettesTab.getState())).toEqual({username: 'Bob'});
   });
 
   it('follows a logout in another tab', async () => {
@@ -48,7 +49,7 @@ describe('the session across tabs', () => {
     await otherTab.dispatch(api.endpoints.logout.initiate());
     await until(() => thisTab.getState().auth.status === 'anonymous');
 
-    expect(thisTab.getState().auth).toEqual({...anonymousAuth, sessionEnded: true});
+    expect(thisTab.getState().auth).toEqual(sessionEndedAuth);
   });
 
   it('keeps the answer to the latest message when answers arrive out of order', async () => {
@@ -69,6 +70,6 @@ describe('the session across tabs', () => {
     otherTab.postMessage('session'); // …then logged in as Bob
     await new Promise((resolve) => setTimeout(resolve, 200));
 
-    expect(thisTab.getState().auth.user).toEqual({username: 'Bob'});
+    expect(selectUser(thisTab.getState())).toEqual({username: 'Bob'});
   });
 });

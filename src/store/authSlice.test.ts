@@ -1,6 +1,12 @@
 /** @jest-environment node */
 import {api} from '../api/api';
-import {anonymousAuth, authenticatedAuth, session} from '../test/authStates';
+import {
+  anonymousAuth,
+  authenticatedAuth,
+  loggedOutAuth,
+  session,
+  sessionEndedAuth,
+} from '../test/authStates';
 import {json, mockFetch, problem} from '../test/fetchMock';
 import {setupStore} from './store';
 
@@ -78,6 +84,15 @@ describe('auth state', () => {
     expect(store.getState().auth.status).toBe('anonymous');
   });
 
+  it('keeps why the user is anonymous through a failed login', async () => {
+    mockFetch(() => problem(401, 'Unauthorized', {detail: 'Invalid username or password.'}));
+    const store = setupStore({auth: sessionEndedAuth});
+
+    await store.dispatch(api.endpoints.login.initiate({username: 'Anette', password: 'wrong'}));
+
+    expect(store.getState().auth).toEqual(sessionEndedAuth);
+  });
+
   it('registers and logs in with the returned session', async () => {
     mockFetch(() => json(201, session));
     const store = setupStore({auth: anonymousAuth});
@@ -93,7 +108,7 @@ describe('auth state', () => {
 
     await store.dispatch(api.endpoints.logout.initiate());
 
-    expect(store.getState().auth).toEqual({...anonymousAuth, loggedOut: true});
+    expect(store.getState().auth).toEqual(loggedOutAuth);
   });
 
   it('logs out even when the session had already expired', async () => {
@@ -102,7 +117,7 @@ describe('auth state', () => {
 
     await store.dispatch(api.endpoints.logout.initiate());
 
-    expect(store.getState().auth).toEqual({...anonymousAuth, loggedOut: true});
+    expect(store.getState().auth).toEqual(loggedOutAuth);
   });
 
   it('stays logged in when logout cannot reach the API', async () => {
