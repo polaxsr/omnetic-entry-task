@@ -4,3 +4,5 @@
 framework:
     csrf_protection:
         stateless_token_ids: [api]
+        # The default, written out: LogoutResponseSubscriber removes the request attribute of this name.
+        cookie_name: csrf-token

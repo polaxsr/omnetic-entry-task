@@ -23,6 +23,7 @@ export function syncSessionAcrossTabs(store: AppStore, channel: BroadcastChannel
     );
   let checking = false;
   let askedAgain = false;
+  let stopped = false;
   channel.onmessage = async () => {
     if (checking) {
       askedAgain = true; // a check in flight answers the earlier message: ask once more after it
@@ -30,12 +31,18 @@ export function syncSessionAcrossTabs(store: AppStore, channel: BroadcastChannel
     }
     checking = true;
     let current;
-    do {
-      askedAgain = false;
-      current = await checkSession();
-    } while (askedAgain);
-    checking = false;
+    try {
+      do {
+        askedAgain = false;
+        current = await checkSession();
+      } while (askedAgain);
+    } finally {
+      checking = false;
+    }
 
+    if (stopped) {
+      return;
+    }
     if (current.data !== undefined) {
       store.dispatch(sessionRefreshed(current.data));
     } else if (
@@ -47,6 +54,7 @@ export function syncSessionAcrossTabs(store: AppStore, channel: BroadcastChannel
     }
   };
   return () => {
+    stopped = true;
     stop();
     channel.onmessage = null;
   };
