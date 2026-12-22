@@ -1,5 +1,5 @@
 import {fireEvent, screen, waitFor, within} from '@testing-library/react';
-import {answers, offline, renderApp} from '../../test/cannedApi';
+import {answers, offline, problem, renderApp} from '../../test/cannedApi';
 import {call, loggedIn, report, server} from '../../test/tasks';
 
 const mockAnswer = jest.fn();
@@ -193,6 +193,51 @@ describe('focus after list actions', () => {
     fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
     await waitFor(() => expect(screen.getByRole('button', {name: 'Add task'})).toHaveFocus());
   });
+
+  it('moves focus with the task before the server answers', async () => {
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': {data: {items: [report, call]}},
+        'PATCH /tasks/ZEN00001': new Promise(() => undefined),
+        'DELETE /tasks/ZEN00002': new Promise(() => undefined),
+      })
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('checkbox', {name: 'Complete Write the report'}));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('checkbox', {name: 'Mark Write the report as incomplete'})
+      ).toHaveFocus()
+    );
+
+    fireEvent.click(screen.getByRole('button', {name: 'Actions for ZEN00002'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+    await waitFor(() => expect(screen.getByRole('link', {name: 'Write the report'})).toHaveFocus());
+  });
+
+  it('keeps focus on a task that moves back after a failure', async () => {
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': {data: {items: [report, call]}},
+        'PATCH /tasks/ZEN00001': problem(500, 'Internal Server Error'),
+        'DELETE /tasks/ZEN00002': problem(500, 'Internal Server Error'),
+      })
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('checkbox', {name: 'Complete Write the report'}));
+    await screen.findByRole('alert');
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', {name: 'Complete Write the report'})).toHaveFocus()
+    );
+
+    fireEvent.click(screen.getByRole('button', {name: 'Actions for ZEN00002'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', {name: 'Mark Call the bank as incomplete'})).toHaveFocus()
+    );
+  });
 });
 
 it('sends one update when a checkbox is clicked twice while the first is running', async () => {
@@ -213,4 +258,97 @@ it('sends one update when a checkbox is clicked twice while the first is running
   );
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(mockAnswer.mock.calls.filter(([args]) => args.method === 'PATCH')).toHaveLength(1);
+});
+
+describe('instant actions', () => {
+  const never = new Promise(() => undefined);
+  const listRequests = () => mockAnswer.mock.calls.filter(([args]) => args === '/tasks');
+  const region = (name: string) => screen.queryByRole('region', {name});
+
+  it('moves a completed task before the server answers', async () => {
+    mockAnswer.mockImplementation(
+      answers({'GET /tasks': {data: {items: [report]}}, 'PATCH /tasks/ZEN00001': never})
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('checkbox', {name: 'Complete Write the report'}));
+
+    expect(
+      await within(await screen.findByRole('region', {name: 'Completed'})).findByText(
+        'Write the report'
+      )
+    ).toBeInTheDocument();
+    expect(region('To-do')).not.toBeInTheDocument();
+  });
+
+  it('removes a deleted task before the server answers', async () => {
+    mockAnswer.mockImplementation(
+      answers({'GET /tasks': {data: {items: [report, call]}}, 'DELETE /tasks/ZEN00001': never})
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('button', {name: 'Actions for ZEN00001'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+    await waitFor(() => expect(screen.queryByText('Write the report')).not.toBeInTheDocument());
+  });
+
+  it('puts a task back and says so when completing fails', async () => {
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': {data: {items: [report]}},
+        'PATCH /tasks/ZEN00001': problem(500, 'Internal Server Error'),
+      })
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('checkbox', {name: 'Complete Write the report'}));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Internal Server Error');
+    expect(
+      within(region('To-do') as HTMLElement).getByText('Write the report')
+    ).toBeInTheDocument();
+    expect(region('Completed')).not.toBeInTheDocument();
+  });
+
+  it('puts a task back and says so when deleting fails', async () => {
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': {data: {items: [report]}},
+        'DELETE /tasks/ZEN00001': problem(500, 'Internal Server Error'),
+      })
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('button', {name: 'Actions for ZEN00001'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Internal Server Error');
+    expect(screen.getByText('Write the report')).toBeInTheDocument();
+  });
+
+  it('keeps the server’s answer without loading the list again', async () => {
+    const saved = {...report, completed: true, updatedAt: '2026-12-16T10:00:00+00:00'};
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': {data: {items: [report]}},
+        'PATCH /tasks/ZEN00001': {data: saved},
+        'DELETE /tasks/ZEN00001': {data: null},
+      })
+    );
+    const store = renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('checkbox', {name: 'Complete Write the report'}));
+    await waitFor(() =>
+      expect(store.getState().api.queries['listTasks(undefined)']?.data).toEqual([saved])
+    );
+    fireEvent.click(screen.getByRole('button', {name: 'Actions for ZEN00001'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+    await waitFor(() =>
+      expect(mockAnswer).toHaveBeenCalledWith({url: '/tasks/ZEN00001', method: 'DELETE'})
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(listRequests()).toHaveLength(1);
+  });
 });

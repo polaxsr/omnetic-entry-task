@@ -40,7 +40,7 @@ export function TaskListPage() {
     const row = (key: string) => list.current?.querySelector(`[data-task-key="${key}"]`);
     if ('deleted' in focusAfter) {
       if (tasks.some((task) => task.key === focusAfter.deleted)) {
-        return; // the list has not refetched yet
+        return; // the list does not show the change yet
       }
       const next = focusAfter.next === null ? null : row(focusAfter.next)?.querySelector('a');
       (next ?? addButton.current)?.focus();
@@ -57,9 +57,12 @@ export function TaskListPage() {
     setFocusAfter(null);
   }, [focusAfter, tasks]);
 
+  // The list changes before the server answers. Focus follows at once, and goes back to the
+  // row when the action fails (or was ignored) and the row returns.
   const setCompleted = async (key: string, completed: boolean) => {
-    if (await actions.setCompleted(key, completed)) {
-      setFocusAfter({key, completed});
+    setFocusAfter({key, completed});
+    if (!(await actions.setCompleted(key, completed))) {
+      setFocusAfter({key, completed: !completed});
     }
   };
 
@@ -67,9 +70,11 @@ export function TaskListPage() {
     const order = [...open, ...done];
     const index = order.findIndex((task) => task.key === key);
     const next = order[index + 1] ?? order[index - 1];
+    setFocusAfter({deleted: key, next: next?.key ?? null});
     if (await actions.remove(key)) {
       actions.forget(key);
-      setFocusAfter({deleted: key, next: next?.key ?? null});
+    } else {
+      setFocusAfter({key, completed: order[index].completed});
     }
   };
 

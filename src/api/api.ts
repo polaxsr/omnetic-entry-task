@@ -39,21 +39,41 @@ export const api = createApi({
       query: (task) => ({url: '/tasks', method: 'POST', body: task}),
       invalidatesTags: [{type: 'Task', id: 'LIST'}],
     }),
+    // Complete and delete change the cache at once and undo on failure. No refetch afterwards:
+    // the answer is the saved task, and no other task changes.
     updateTask: build.mutation<Task, {key: string; changes: TaskUpdate}>({
       query: ({key, changes}) => ({
         url: `/tasks/${encodeURIComponent(key)}`,
         method: 'PATCH',
         body: changes,
       }),
-      invalidatesTags: (_task, _error, {key}) => [
-        {type: 'Task', id: key},
-        {type: 'Task', id: 'LIST'},
-      ],
+      onQueryStarted: async ({key, changes}, {dispatch, queryFulfilled}) => {
+        const update = (saved: Partial<Task>) => [
+          dispatch(
+            api.util.updateQueryData('listTasks', undefined, (tasks) =>
+              tasks.map((task) => (task.key === key ? {...task, ...saved} : task))
+            )
+          ),
+          dispatch(api.util.updateQueryData('getTask', key, (task) => ({...task, ...saved}))),
+        ];
+        const patches = update(changes);
+        try {
+          update((await queryFulfilled).data);
+        } catch {
+          patches.forEach((patch) => patch.undo());
+        }
+      },
     }),
     deleteTask: build.mutation<void, string>({
       query: (key) => ({url: `/tasks/${encodeURIComponent(key)}`, method: 'DELETE'}),
-      // Only the list: refetching the deleted task itself would just get a 404.
-      invalidatesTags: [{type: 'Task', id: 'LIST'}],
+      onQueryStarted: async (key, {dispatch, queryFulfilled}) => {
+        const patch = dispatch(
+          api.util.updateQueryData('listTasks', undefined, (tasks) =>
+            tasks.filter((task) => task.key !== key)
+          )
+        );
+        queryFulfilled.catch(patch.undo);
+      },
     }),
   }),
 });
