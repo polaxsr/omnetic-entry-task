@@ -8,6 +8,7 @@ import {Card} from '../../components/Card';
 import {EmptyState} from '../../components/EmptyState';
 import {PageTitle} from '../../components/PageTitle';
 import {useAppSelector} from '../../store/store';
+import {selectUser} from '../../store/authSlice';
 import {formatDate} from './format';
 import {TaskItem} from './TaskItem';
 import {useTaskActions} from './useTaskActions';
@@ -16,7 +17,7 @@ import styles from './Tasks.module.css';
 export function TaskListPage() {
   const {t} = useTranslation();
   const navigate = useNavigate();
-  const username = useAppSelector((state) => state.auth.user?.username ?? '');
+  const username = useAppSelector(selectUser)?.username ?? '';
   const {data: tasks, isLoading, isError, refetch} = useListTasksQuery();
   const actions = useTaskActions();
 

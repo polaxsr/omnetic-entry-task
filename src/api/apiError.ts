@@ -1,4 +1,3 @@
-import type {SerializedError} from '@reduxjs/toolkit';
 import type {FetchBaseQueryError} from '@reduxjs/toolkit/query';
 import type {Problem, ValidationProblem} from './types';
 
@@ -21,6 +20,11 @@ function isProblem(data: unknown): data is Problem {
   );
 }
 
+/** What `unwrap()` rejects with, and a query's `error`, unless the request code threw. */
+function isFetchBaseQueryError(error: unknown): error is FetchBaseQueryError {
+  return typeof error === 'object' && error !== null && 'status' in error;
+}
+
 function hasViolations(problem: Problem): problem is ValidationProblem {
   return Array.isArray((problem as ValidationProblem).violations);
 }
@@ -30,13 +34,11 @@ function hasViolations(problem: Problem): problem is ValidationProblem {
  * Details (ADR-0005); anything else (a proxy's HTML page, a network failure) gets no message, so
  * the UI falls back to a generic one.
  */
-export function toApiError(
-  error: FetchBaseQueryError | SerializedError | undefined
-): ApiError | null {
+export function toApiError(error: unknown): ApiError | null {
   if (error === undefined) {
     return null;
   }
-  if (!('status' in error)) {
+  if (!isFetchBaseQueryError(error)) {
     // A SerializedError: the request code threw before or after the HTTP exchange.
     return {status: null, message: null, fieldErrors: {}};
   }

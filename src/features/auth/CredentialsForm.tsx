@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {useTranslation} from 'react-i18next';
 import {toApiError, type ApiError} from '../../api/apiError';
-import {errorMessage} from '../errorMessage';
+import {errorMessage} from '../../api/errorMessage';
 import type {Credentials} from '../../api/types';
 import {Alert} from '../../components/Alert';
 import {Button} from '../../components/Button';
@@ -16,6 +16,11 @@ interface CredentialsFormProps {
 
 type Field = keyof Credentials;
 
+interface SubmitResult {
+  missing: Field[];
+  failure: ApiError | null;
+}
+
 /** Empty fields, checked before any request, as in the prototype. */
 export function missingFields({username, password}: Credentials): Field[] {
   return [username.trim() === '' && 'username', password === '' && 'password'].filter(
@@ -27,13 +32,11 @@ export function missingFields({username, password}: Credentials): Field[] {
 export function CredentialsForm({mode, submit, busy}: CredentialsFormProps) {
   const {t} = useTranslation();
   const [values, setValues] = useState<Credentials>({username: '', password: ''});
-  const [missing, setMissing] = useState<Field[]>([]);
-  const [failure, setFailure] = useState<ApiError | null>(null);
+  // A new object per failed submit, so the focus effect below runs again for the same errors.
+  const [result, setResult] = useState<SubmitResult>({missing: [], failure: null});
+  const {missing, failure} = result;
   const usernameInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
-  // Set when a submit has failed: the next render moves focus to the first field with an error,
-  // so a screen reader reads the field and its message.
-  const focusFirstError = useRef(false);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -41,18 +44,15 @@ export function CredentialsForm({mode, submit, busy}: CredentialsFormProps) {
       return; // Enter in a field while the request runs.
     }
     const empty = missingFields(values);
-    setMissing(empty);
-    setFailure(null);
+    setResult({missing: empty, failure: null});
     if (empty.length > 0) {
-      focusFirstError.current = true;
       return;
     }
     try {
       await submit({username: values.username.trim(), password: values.password});
       // Success: the auth state changes and the router leaves this page.
     } catch (error) {
-      focusFirstError.current = true;
-      setFailure(toApiError(error as Parameters<typeof toApiError>[0]));
+      setResult({missing: [], failure: toApiError(error)});
     }
   };
 
@@ -79,15 +79,13 @@ export function CredentialsForm({mode, submit, busy}: CredentialsFormProps) {
     (field) => fieldError(field) !== undefined
   );
 
+  // After a failed submit, focus the first field with an error, so a screen reader reads it and
+  // its message. Without one, the message above the form is a live alert and focus stays.
   useEffect(() => {
-    if (focusFirstError.current) {
-      focusFirstError.current = false;
-      // No field error: the message above the form is a live alert, and focus stays on the button.
-      if (firstError !== undefined) {
-        (firstError === 'username' ? usernameInput : passwordInput).current?.focus();
-      }
+    if (firstError !== undefined) {
+      (firstError === 'username' ? usernameInput : passwordInput).current?.focus();
     }
-  });
+  }, [firstError, result]);
 
   return (
     <form noValidate onSubmit={(event) => void onSubmit(event)}>

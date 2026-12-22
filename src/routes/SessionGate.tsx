@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useGetSessionQuery} from '../api/api';
+import {Button} from '../components/Button';
 import {useAppSelector} from '../store/store';
 import styles from './SessionGate.module.css';
 
@@ -24,9 +25,7 @@ export function SessionGate({children}: {children: ReactNode}) {
     return (
       <div role="alert">
         <p>{t('session.unavailable')}</p>
-        <button type="button" onClick={() => void refetch()}>
-          {t('action.retry')}
-        </button>
+        <Button onClick={() => void refetch()}>{t('action.retry')}</Button>
       </div>
     );
   }

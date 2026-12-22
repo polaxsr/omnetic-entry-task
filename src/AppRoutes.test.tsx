@@ -6,7 +6,7 @@ import './i18n/i18n';
 import {sessionRefreshed} from './store/authActions';
 import {setupStore} from './store/store';
 import type {AuthState} from './store/authSlice';
-import {anonymousAuth, authenticatedAuth, unknownAuth} from './test/authStates';
+import {anonymousAuth, authenticatedAuth, loggedOutAuth, unknownAuth} from './test/authStates';
 import {answers} from './test/cannedApi';
 
 const task = {
@@ -70,7 +70,7 @@ describe('routes', () => {
   });
 
   it('forgets the page after Log out, so the next user starts on their task list', async () => {
-    renderAt('/tasks/ZEN00007/edit', {...anonymousAuth, loggedOut: true});
+    renderAt('/tasks/ZEN00007/edit', loggedOutAuth);
     expect(where()).toEqual(['/login', null]);
   });
 

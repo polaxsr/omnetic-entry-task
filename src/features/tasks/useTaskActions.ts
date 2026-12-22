@@ -3,7 +3,7 @@ import {useTranslation} from 'react-i18next';
 import {api, useDeleteTaskMutation, useUpdateTaskMutation} from '../../api/api';
 import {toApiError} from '../../api/apiError';
 import {useAppDispatch} from '../../store/store';
-import {errorMessage} from '../errorMessage';
+import {errorMessage} from '../../api/errorMessage';
 
 /**
  * Complete and delete, shared by the list and the detail page, with one error message. A task
@@ -31,7 +31,7 @@ export function useTaskActions() {
       await action();
       return true;
     } catch (failure) {
-      setError(errorMessage(toApiError(failure as Parameters<typeof toApiError>[0]), t));
+      setError(errorMessage(toApiError(failure), t));
       return false;
     } finally {
       pending.current.delete(key);

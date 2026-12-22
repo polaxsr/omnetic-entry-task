@@ -1,5 +1,5 @@
 import type {TFunction} from 'i18next';
-import type {ApiError} from '../api/apiError';
+import type {ApiError} from './apiError';
 
 /**
  * The sentence to show for a failed request that has no field to point at: "no connection" when

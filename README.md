@@ -95,11 +95,11 @@ Checked on 2026-12-15 in a fresh clone, with an empty database and Node 24 / npm
 | Users only see and touch their own todos   | `backend/src/Http/OwnedTaskResolver.php`, `TaskRepository`                                                      |
 | Jira-like keys from config, in app code    | `backend/src/Task/TaskService.php`, `TaskKeys.php`                                                              |
 | OpenAPI schema                             | `docs/api/openapi.yaml`, checked by `backend/tests/Contract/`                                                   |
-| Login and register pages                   | `src/pages/auth/`                                                                                               |
-| Todo list, quick actions, detail, edit     | `src/pages/tasks/`                                                                                              |
-| Loading, error and success states          | each page in `src/pages/`; failed requests show a message with "Try again"                                      |
+| Login and register pages                   | `src/features/auth/`                                                                                            |
+| Todo list, quick actions, detail, edit     | `src/features/tasks/`                                                                                           |
+| Loading, error and success states          | each page in `src/features/`; failed requests show a message with "Try again"                                   |
 | Component system                           | `src/components/` (Button, Checkbox, Card, Field, Menu, Alert, …), styled from `src/theme/tokens.ts` (ADR-0001) |
-| A tested utility function                  | `src/pages/tasks/format.ts`, `src/pages/errorMessage.ts`, `src/theme/cssVariables.ts`, each with its test       |
+| A tested utility function                  | `src/features/tasks/format.ts`, `src/api/errorMessage.ts`, `src/theme/cssVariables.ts`, each with its test      |
 
 ## Decisions
 

@@ -10,7 +10,7 @@ import {Card} from '../../components/Card';
 import {TextArea, TextField} from '../../components/Field';
 import {IconButton} from '../../components/IconButton';
 import {PageTitle} from '../../components/PageTitle';
-import {errorMessage} from '../errorMessage';
+import {errorMessage} from '../../api/errorMessage';
 import {TaskLoadError} from './TaskLoadError';
 import styles from './Tasks.module.css';
 
@@ -34,6 +34,11 @@ export function TaskFormPage() {
   return <TaskForm key={task?.key ?? 'new'} task={task} />;
 }
 
+interface SubmitResult {
+  missingTitle: boolean;
+  failure: ApiError | null;
+}
+
 function TaskForm({task}: {task?: Task}) {
   const {t} = useTranslation();
   const navigate = useNavigate();
@@ -42,26 +47,24 @@ function TaskForm({task}: {task?: Task}) {
   const busy = creating.isLoading || updating.isLoading;
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
-  const [missingTitle, setMissingTitle] = useState(false);
-  const [failure, setFailure] = useState<ApiError | null>(null);
+  const [result, setResult] = useState<SubmitResult>({missingTitle: false, failure: null});
+  const {missingTitle, failure} = result;
   const titleInput = useRef<HTMLInputElement>(null);
   const descriptionInput = useRef<HTMLTextAreaElement>(null);
-  const focusFirstError = useRef(false);
 
   const titleError = missingTitle ? t('field.mandatory') : failure?.fieldErrors.title;
   const descriptionError = failure?.fieldErrors.description;
   const formMessage = failure && !titleError && !descriptionError ? errorMessage(failure, t) : null;
 
+  // After a failed submit, focus the first field with an error, so a screen reader reads it.
+  // Keyed on the result object (see CredentialsForm), not the translated messages.
   useEffect(() => {
-    if (focusFirstError.current) {
-      focusFirstError.current = false;
-      if (titleError) {
-        titleInput.current?.focus();
-      } else if (descriptionError) {
-        descriptionInput.current?.focus();
-      }
+    if (result.missingTitle || result.failure?.fieldErrors.title) {
+      titleInput.current?.focus();
+    } else if (result.failure?.fieldErrors.description) {
+      descriptionInput.current?.focus();
     }
-  });
+  }, [result]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -69,10 +72,8 @@ function TaskForm({task}: {task?: Task}) {
       return;
     }
     const empty = title.trim() === '';
-    setMissingTitle(empty);
-    setFailure(null);
+    setResult({missingTitle: empty, failure: null});
     if (empty) {
-      focusFirstError.current = true;
       return;
     }
     try {
@@ -83,8 +84,7 @@ function TaskForm({task}: {task?: Task}) {
       }
       void navigate('/');
     } catch (error) {
-      focusFirstError.current = true;
-      setFailure(toApiError(error as Parameters<typeof toApiError>[0]));
+      setResult({missingTitle: false, failure: toApiError(error)});
     }
   };
 

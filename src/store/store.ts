@@ -1,7 +1,7 @@
 import {combineReducers, configureStore, createListenerMiddleware} from '@reduxjs/toolkit';
 import {useDispatch, useSelector} from 'react-redux';
 import {api} from '../api/api';
-import {authSlice} from './authSlice';
+import {authSlice, selectUser} from './authSlice';
 
 const rootReducer = combineReducers({
   [api.reducerPath]: api.reducer,
@@ -21,10 +21,10 @@ export function setupStore(preloadedState?: Partial<RootState>) {
   const userChange = createListenerMiddleware<RootState>();
   userChange.startListening({
     predicate: (_action, current, previous) =>
-      current.auth.user?.username !== previous.auth.user?.username,
+      selectUser(current)?.username !== selectUser(previous)?.username,
     effect: async (_action, {delay, dispatch}) => {
-      // resetApiState aborts requests in flight, including the one that changed the user
-      // (a 401, or the session check after another tab logged in). Let that one finish first.
+      // resetApiState aborts requests in flight, including the 401 that changed the user. Let it
+      // finish first: a Log out answered 401 must still count as Log out.
       await delay(0);
       dispatch(api.util.resetApiState());
     },

@@ -41,6 +41,17 @@ describe('login page', () => {
     expect(screen.getByLabelText('Password')).toHaveFocus();
   });
 
+  it('moves focus to the field again when the same error comes back', () => {
+    renderApp('/login', {auth: anonymousAuth});
+    type('Username', 'Anette');
+    submit('Log in');
+    screen.getByRole('button', {name: 'Log in'}).focus();
+
+    submit('Log in');
+
+    expect(screen.getByLabelText('Password')).toHaveFocus();
+  });
+
   it('logs in and opens the page asked for', async () => {
     mockAnswer.mockImplementation(
       answers({'POST /auth/login': {data: session}, 'GET /tasks': {data: {items: []}}})
