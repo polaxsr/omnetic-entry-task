@@ -24,7 +24,7 @@
   flex: none;
   width: var(--sizes-checkbox);
   height: var(--sizes-checkbox);
-  border-radius: var(--radii-control);
+  border-radius: var(--radii-round);
 }
 
 .lines {
