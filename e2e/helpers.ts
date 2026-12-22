@@ -35,6 +35,7 @@ export async function createTasks(page: Page, titles: string[]): Promise<string[
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({title, description: ''}),
       });
+      if (!response.ok) throw new Error(`POST /api/tasks answered ${response.status}`);
       keys.push(((await response.json()) as {key: string}).key);
     }
     return keys;

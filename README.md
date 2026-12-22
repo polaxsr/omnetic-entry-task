@@ -82,9 +82,8 @@ What each layer proves, and the manual end-to-end pass, are in
 
 **Continuous integration** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same
 checks on every pull request and on `main`: the frontend job also builds the app and lints the
-contract; the backend job starts `docker compose` and runs `backend:check`; the e2e job runs the browser
-suite against the same stack. The agent evals stay
-manual: they cost tokens ([`docs/agent-evals.md`](docs/agent-evals.md)).
+contract; the backend job starts `docker compose` and runs `backend:check`; the e2e job runs the
+browser suite against the same stack. The agent evals stay manual: they cost tokens ([`docs/agent-evals.md`](docs/agent-evals.md)).
 
 ## Submission checklist
 

@@ -17,8 +17,8 @@ fails. There is no mutation tool. Each pull request lists the mutations it ran (
 #9), and the ones that survived led to new tests.
 
 The browser suite needs Chromium once: `npx playwright install chromium`. Each test registers its
-own user. Every run clears the API's registration rate limiter first (`e2e/global-setup.ts`), as a
-run registers more users than the limit allows an hour. CI runs it as the `e2e` job and keeps the
+own user. Every run clears the API's rate limiters first (`e2e/global-setup.ts`): a run registers 8 users,
+and the limit is 10 an hour. For the same reason a failed test is not retried; its trace shows why. CI runs it as the `e2e` job and keeps the
 report and traces of a failed run.
 
 The pass below covers what the browser suite does not: layout against the prototype, keyboard
@@ -38,12 +38,14 @@ Run against `docker compose up` and `npm start`. The last pass was on 2026-12-15
 4. **Complete.** _Automated_, `e2e/tasks.spec.ts`, focus included.
 5. **Delete.** _Automated_, `e2e/tasks.spec.ts`: focus on Add task, "No tasks yet", and still
    gone after a reload.
-6. **Log out.** _Automated_, `e2e/session.spec.ts`.
+6. **Log out.** _Automated_, `e2e/session.spec.ts`: the tab that logs out goes to `/login`.
 7. **Another user's task.** _Automated_, `e2e/users.spec.ts`: "Task not found" on the detail and
    edit pages, and 404 for a `PATCH` through the API.
 8. **Another tab.** _Automated_, `e2e/session.spec.ts`: a logout in one tab sends the other to
    the login page with "Your session has ended", and a login as someone else switches it to that
-   user's list. **Known limitation:** text typed in the other tab's form is lost.
+   user's list, with no task of the previous user left. By hand: with the other tab on
+   `/tasks/new`, logging in again returns to the form. **Known limitation:** the typed text is
+   lost.
 9. **Keyboard only.** Tab goes through: logo, account menu, Add task, then for each row its
    checkbox, title link and actions. Every element shows the focus ring. Enter opens the menu,
    the arrows move through it, and Escape closes it and returns focus to its button.

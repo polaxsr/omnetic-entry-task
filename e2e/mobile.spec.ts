@@ -9,8 +9,8 @@ test('on a phone, Add task is pinned to the bottom and never covers the last tas
   // Enough rows to scroll, so the last one ends up where the pinned button is.
   await createTasks(page, titles);
   await page.reload();
-  await page.getByRole('link', {name: 'Task 25'}).scrollIntoViewIfNeeded();
-  await page.mouse.wheel(0, 10_000);
+  await expect(page.getByRole('link', {name: 'Task 25'})).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
   const viewport = page.viewportSize()!;
   const add = (await page.getByRole('button', {name: 'Add task'}).boundingBox())!;

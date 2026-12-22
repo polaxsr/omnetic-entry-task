@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process';
 
 /**
  * Every run registers several users, and the API allows 10 registrations an hour per client IP.
- * Clearing the limiter's store keeps repeated runs from hitting it; the limit itself stays.
+ * Clearing the rate limiters' store keeps repeated runs from hitting it; the limits stay.
  */
 export default function globalSetup() {
   execFileSync(
@@ -17,6 +17,6 @@ export default function globalSetup() {
       'cache:pool:clear',
       'cache.rate_limiter',
     ],
-    {stdio: 'ignore'}
+    {stdio: ['ignore', 'ignore', 'inherit']}
   );
 }
