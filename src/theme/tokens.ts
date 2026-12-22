@@ -90,6 +90,7 @@ export const sizes = {
   illustration: '150px',
   menuMinWidth: '150px',
   textareaMinHeight: '96px',
+  skeletonLine: '12px',
 } as const;
 
 export const borders = {
@@ -111,6 +112,14 @@ export const zIndex = {
  * Not a CSS variable: media queries cannot read custom properties, so CSS Modules repeat this
  * value in `@media (max-width: 480px)`.
  */
+/** Durations for motion; a reduced-motion preference turns all motion off (GlobalStyles). */
+export const motion = {
+  fast: '150ms',
+  base: '250ms',
+  /** One cycle of the loading placeholder's pulse. */
+  pulse: '1.2s',
+} as const;
+
 export const breakpoints = {
   mobile: '480px',
 } as const;

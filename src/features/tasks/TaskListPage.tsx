@@ -7,6 +7,7 @@ import {Button} from '../../components/Button';
 import {Card} from '../../components/Card';
 import {EmptyState} from '../../components/EmptyState';
 import {PageTitle} from '../../components/PageTitle';
+import {Skeleton} from '../../components/Skeleton';
 import {useAppSelector} from '../../store/store';
 import {selectUser} from '../../store/authSlice';
 import {formatDate} from './format';
@@ -114,7 +115,7 @@ export function TaskListPage() {
 
       {actions.error && <Alert>{actions.error}</Alert>}
 
-      {isLoading && <p role="status">{t('tasks.loading')}</p>}
+      {isLoading && <Skeleton label={t('tasks.loading')} rows={3} />}
       {isError && (
         <Alert>
           {t('tasks.loadFailed')}{' '}

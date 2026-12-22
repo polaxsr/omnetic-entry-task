@@ -31,6 +31,14 @@ describe('task list', () => {
     expect(screen.queryByRole('region', {name: 'To-do'})).not.toBeInTheDocument();
   });
 
+  it('shows placeholder rows while the tasks load, and says so to screen readers', async () => {
+    mockAnswer.mockImplementation(answers({'GET /tasks': new Promise(() => undefined)}));
+    renderApp('/', loggedIn);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading tasks…');
+    expect(document.querySelectorAll('[data-skeleton-row]').length).toBeGreaterThan(0);
+  });
+
   it('invites a new user to add a first task', async () => {
     mockAnswer.mockImplementation(answers({'GET /tasks': {data: {items: []}}}));
     renderApp('/', loggedIn);
