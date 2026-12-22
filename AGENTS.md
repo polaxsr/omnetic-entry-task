@@ -50,6 +50,7 @@ and where you found it.
 - `.claude/`: Claude Code config: `settings.json` (permissions, hooks), `hooks/`, `agents/`
 - `.mcp.json`: MCP servers shared by the project
 - `.github/workflows/ci.yml`: CI, the quality gates below on every pull request
+- `e2e/`: browser end-to-end tests (Playwright), see `docs/testing.md`
 - `evals/`: agent evals, checks that agents follow these rules (`docs/agent-evals.md`)
 
 ## Commands
@@ -65,6 +66,8 @@ and where you found it.
 - `npm ci`: install dependencies exactly as locked (prefer over `npm install`)
 - `npm start`: run the dev server (Vite, http://localhost:5173)
 - `npm test`: run unit tests (Jest)
+- `npm run test:e2e`: browser end-to-end tests (Playwright; needs `docker compose up -d` and,
+  once, `npx playwright install chromium`)
 - `npm run lint`: eslint, check only
 - `npm run format:check`: prettier, check only
 - `npm run eslint`: lint (auto-fixes)
@@ -101,6 +104,13 @@ Backend (must all pass, with `docker compose up -d` running):
 
 ```sh
 npm run backend:check
+```
+
+Browser (must pass before a pull request that changes the UI, the API or auth; too slow for
+the hooks, and CI runs it on every pull request):
+
+```sh
+npm run test:e2e
 ```
 
 API contract (must pass after any change to `docs/api/`):

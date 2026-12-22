@@ -72,6 +72,7 @@ npm test                                                   # Jest, 141 tests
 npm run lint && npm run format:check && npm run typecheck  # static checks
 npm run backend:check   # PHP CS Fixer, PHPStan, PHPUnit (104 tests), in the api container
 npm run api:lint        # Redocly lint of the contract, generated types up to date
+npm run test:e2e        # Playwright, in Chromium, against docker compose (6 tests)
 ```
 
 `api:lint` needs Node 22.13 or newer. Everything else runs on Node 20.
@@ -81,7 +82,8 @@ What each layer proves, and the manual end-to-end pass, are in
 
 **Continuous integration** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same
 checks on every pull request and on `main`: the frontend job also builds the app and lints the
-contract; the backend job starts `docker compose` and runs `backend:check`. The agent evals stay
+contract; the backend job starts `docker compose` and runs `backend:check`; the e2e job runs the browser
+suite against the same stack. The agent evals stay
 manual: they cost tokens ([`docs/agent-evals.md`](docs/agent-evals.md)).
 
 ## Submission checklist
