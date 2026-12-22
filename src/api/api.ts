@@ -39,17 +39,17 @@ export const api = createApi({
       query: (task) => ({url: '/tasks', method: 'POST', body: task}),
       invalidatesTags: [{type: 'Task', id: 'LIST'}],
     }),
-    // Complete and delete change the cache at once and undo on failure; an edit waits for the
-    // saved task. No refetch afterwards: no other task changes. Recipes change the draft, so an
-    // undo restores this one task only, not other actions that finished meanwhile.
+    // Complete and delete change the cache at once; an edit waits for the saved task. A failure
+    // is undone by key, not with RTK's patch undo: that replays array positions, which another
+    // delete may have shifted meanwhile. No refetch after success: no other task changes.
     updateTask: build.mutation<Task, {key: string; changes: TaskUpdate}>({
       query: ({key, changes}) => ({
         url: `/tasks/${encodeURIComponent(key)}`,
         method: 'PATCH',
         body: changes,
       }),
-      onQueryStarted: async ({key, changes}, {dispatch, queryFulfilled}) => {
-        const update = (saved: Partial<Task>) => [
+      onQueryStarted: async ({key, changes: {completed}}, {dispatch, queryFulfilled}) => {
+        const update = (saved: Partial<Task>) => {
           dispatch(
             api.util.updateQueryData('listTasks', undefined, (tasks) => {
               const found = tasks.find((task) => task.key === key);
@@ -57,34 +57,34 @@ export const api = createApi({
                 Object.assign(found, saved);
               }
             })
-          ),
+          );
           dispatch(
             api.util.updateQueryData('getTask', key, (task) => {
               Object.assign(task, saved);
             })
-          ),
-        ];
-        const patches =
-          changes.completed === undefined ? [] : update({completed: changes.completed});
+          );
+        };
+        if (completed !== undefined) {
+          update({completed});
+        }
         try {
           update((await queryFulfilled).data);
         } catch {
-          patches.forEach((patch) => patch.undo());
+          if (completed !== undefined) {
+            update({completed: !completed}); // the checkbox only ever toggles
+          }
         }
       },
     }),
     deleteTask: build.mutation<void, string>({
       query: (key) => ({url: `/tasks/${encodeURIComponent(key)}`, method: 'DELETE'}),
       onQueryStarted: async (key, {dispatch, queryFulfilled}) => {
-        const patch = dispatch(
-          api.util.updateQueryData('listTasks', undefined, (tasks) => {
-            const index = tasks.findIndex((task) => task.key === key);
-            if (index !== -1) {
-              tasks.splice(index, 1);
-            }
-          })
+        dispatch(
+          api.util.updateQueryData('listTasks', undefined, (tasks) =>
+            tasks.filter((task) => task.key !== key)
+          )
         );
-        queryFulfilled.catch(patch.undo);
+        queryFulfilled.catch(() => dispatch(api.util.invalidateTags([{type: 'Task', id: 'LIST'}])));
       },
     }),
   }),

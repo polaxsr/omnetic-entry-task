@@ -1,4 +1,4 @@
-import {fireEvent, screen, waitFor, within} from '@testing-library/react';
+import {act, fireEvent, screen, waitFor, within} from '@testing-library/react';
 import {answers, offline, problem, renderApp} from '../../test/cannedApi';
 import {call, loggedIn, report, server, task} from '../../test/tasks';
 
@@ -269,7 +269,7 @@ it('sends one update when a checkbox is clicked twice while the first is running
   // The row has moved to Completed at once, so the second click finds it there.
   const moved = await screen.findByRole('checkbox', {name: 'Mark Write the report as incomplete'});
   fireEvent.click(moved);
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 
   expect(mockAnswer.mock.calls.filter(([args]) => args.method === 'PATCH')).toHaveLength(1);
   expect(screen.getByRole('checkbox', {name: 'Mark Write the report as incomplete'})).toHaveFocus();
@@ -370,6 +370,75 @@ describe('instant actions', () => {
       ['ZEN00001', false],
       ['ZEN00003', true],
     ]);
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', {name: 'Complete Write the report'})).toHaveFocus()
+    );
+  });
+
+  it('undoes the right task when a row before it was deleted meanwhile', async () => {
+    const venue = task('ZEN00003', 'Book the venue');
+    const refused = () =>
+      new Promise((resolve) =>
+        setTimeout(() => resolve(problem(500, 'Internal Server Error')), 30)
+      );
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': {data: {items: [report, venue, call]}},
+        'DELETE /tasks/ZEN00001': {data: null},
+        'PATCH /tasks/ZEN00003': refused,
+      })
+    );
+    const store = renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('checkbox', {name: 'Complete Book the venue'}));
+    fireEvent.click(screen.getByRole('button', {name: 'Actions for ZEN00001'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+    await screen.findByRole('alert');
+
+    const listed = store.getState().api.queries['listTasks(undefined)']?.data as {
+      key: string;
+      completed: boolean;
+    }[];
+    expect(listed.map(({key, completed}) => [key, completed])).toEqual([
+      ['ZEN00003', false],
+      ['ZEN00002', true],
+    ]);
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', {name: 'Complete Book the venue'})).toHaveFocus()
+    );
+  });
+
+  it('brings back only the task whose delete failed', async () => {
+    const venue = task('ZEN00003', 'Book the venue');
+    let deleted = false;
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': () => ({data: {items: deleted ? [venue, call] : [report, venue, call]}}),
+        'DELETE /tasks/ZEN00001': () => {
+          deleted = true;
+          return {data: null};
+        },
+        'DELETE /tasks/ZEN00003': () =>
+          new Promise((resolve) =>
+            setTimeout(() => resolve(problem(500, 'Internal Server Error')), 30)
+          ),
+      })
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('button', {name: 'Actions for ZEN00003'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+    fireEvent.click(screen.getByRole('button', {name: 'Actions for ZEN00001'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+    await screen.findByRole('alert');
+
+    await waitFor(() =>
+      expect(
+        [...document.querySelectorAll('[data-task-key]')].map((row) =>
+          row.getAttribute('data-task-key')
+        )
+      ).toEqual(['ZEN00003', 'ZEN00002'])
+    );
   });
 
   it('keeps the server’s answer without loading the list again', async () => {
