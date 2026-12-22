@@ -347,9 +347,7 @@ describe('instant actions', () => {
     mockAnswer.mockImplementation(
       answers({
         'GET /tasks': {data: {items: [report, call, venue]}},
-        'PATCH /tasks/ZEN00001': new Promise((resolve) =>
-          setTimeout(() => resolve(problem(500, 'Internal Server Error')), 30)
-        ),
+        'PATCH /tasks/ZEN00001': new Promise((resolve) => setTimeout(() => resolve(offline), 30)),
         'PATCH /tasks/ZEN00003': {data: {...venue, completed: true}},
         'DELETE /tasks/ZEN00002': {data: null},
       })
@@ -377,10 +375,7 @@ describe('instant actions', () => {
 
   it('undoes the right task when a row before it was deleted meanwhile', async () => {
     const venue = task('ZEN00003', 'Book the venue');
-    const refused = () =>
-      new Promise((resolve) =>
-        setTimeout(() => resolve(problem(500, 'Internal Server Error')), 30)
-      );
+    const refused = () => new Promise((resolve) => setTimeout(() => resolve(offline), 30));
     mockAnswer.mockImplementation(
       answers({
         'GET /tasks': {data: {items: [report, venue, call]}},
@@ -488,6 +483,25 @@ describe('instant actions', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Task not found.');
     await waitFor(() => expect(screen.queryByText('Call the bank')).not.toBeInTheDocument());
+  });
+
+  it('reloads the list when the server refuses to complete a task gone elsewhere', async () => {
+    let refused = false;
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': () => ({data: {items: refused ? [call] : [report, call]}}),
+        'PATCH /tasks/ZEN00001': () => {
+          refused = true;
+          return problem(404, 'Not Found', {detail: 'Task not found.'});
+        },
+      })
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('checkbox', {name: 'Complete Write the report'}));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Task not found.');
+    await waitFor(() => expect(screen.queryByText('Write the report')).not.toBeInTheDocument());
   });
 
   it('keeps the order when two neighbours fail to delete, the first one first', async () => {

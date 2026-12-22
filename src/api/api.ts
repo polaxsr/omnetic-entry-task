@@ -3,6 +3,13 @@ import {toApiError} from './apiError';
 import {createBaseQuery} from './baseQuery';
 import type {Credentials, Session, Task, TaskCreate, TaskList, TaskUpdate} from './types';
 
+/**
+ * A failed change the server answered (a 404: deleted in another tab) may leave the cache wrong,
+ * so the list is asked again. Offline, that request would fail too.
+ */
+const serverAnswered = (failure: unknown) =>
+  toApiError((failure as {error?: unknown}).error)?.status != null;
+
 /** Every endpoint of docs/api/openapi.yaml. Paths are relative to `/api`. */
 export const api = createApi({
   reducerPath: 'api',
@@ -75,9 +82,17 @@ export const api = createApi({
         }
         try {
           update((await queryFulfilled).data);
-        } catch {
+        } catch (failure) {
           if (completed !== undefined && before) {
             update({completed: before.completed});
+          }
+          if (serverAnswered(failure)) {
+            dispatch(
+              api.util.invalidateTags([
+                {type: 'Task', id: key},
+                {type: 'Task', id: 'LIST'},
+              ])
+            );
           }
         }
       },
@@ -97,7 +112,7 @@ export const api = createApi({
           await queryFulfilled;
         } catch (failure) {
           // Back in front of the first following row still listed, without the network that may
-          // just have failed. When the server answered (a 404: deleted elsewhere), ask it again.
+          // just have failed.
           dispatch(
             api.util.updateQueryData('listTasks', undefined, (draft) => {
               if (index === -1 || draft.some((task) => task.key === key)) {
@@ -107,7 +122,7 @@ export const api = createApi({
               draft.splice(at === -1 ? draft.length : at, 0, tasks[index]);
             })
           );
-          if (toApiError((failure as {error?: unknown}).error)?.status != null) {
+          if (serverAnswered(failure)) {
             dispatch(api.util.invalidateTags([{type: 'Task', id: 'LIST'}]));
           }
         }
