@@ -129,7 +129,10 @@ export function TaskListPage() {
           (open.length > 0 ? (
             section(t('tasks.todo'), open)
           ) : (
-            <EmptyState title={t('tasks.emptyTitle')} text={t('tasks.emptyText')} />
+            <EmptyState
+              title={t(done.length > 0 ? 'tasks.emptyTitle' : 'tasks.noneTitle')}
+              text={t(done.length > 0 ? 'tasks.emptyText' : 'tasks.noneText')}
+            />
           ))}
         {done.length > 0 && section(t('tasks.completed'), done)}
       </div>

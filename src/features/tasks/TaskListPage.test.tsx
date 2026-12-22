@@ -31,6 +31,15 @@ describe('task list', () => {
     expect(screen.queryByRole('region', {name: 'To-do'})).not.toBeInTheDocument();
   });
 
+  it('invites a new user to add a first task', async () => {
+    mockAnswer.mockImplementation(answers({'GET /tasks': {data: {items: []}}}));
+    renderApp('/', loggedIn);
+
+    expect(await screen.findByText('No tasks yet')).toBeInTheDocument();
+    expect(screen.getByText('Add your first task to get started.')).toBeInTheDocument();
+    expect(screen.queryByText('You are amazing!')).not.toBeInTheDocument();
+  });
+
   it('offers a retry when the tasks cannot be loaded', async () => {
     mockAnswer.mockImplementation(answers({'GET /tasks': offline}));
     renderApp('/', loggedIn);
