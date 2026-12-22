@@ -47,16 +47,15 @@ export const api = createApi({
       query: (task) => ({url: '/tasks', method: 'POST', body: task}),
       invalidatesTags: [{type: 'Task', id: 'LIST'}],
     }),
-    // Complete and delete change the cache at once; an edit waits for the saved task. A failure
-    // is undone by key, not with RTK's patch undo: that replays array positions, which another
-    // delete may have shifted meanwhile. No refetch after success: no other task changes.
+    // Complete and delete change the cache at once and undo by key on failure: RTK's patch undo
+    // replays array positions, which another delete may shift. Edits wait for the saved task.
     updateTask: build.mutation<Task, {key: string; changes: TaskUpdate}>({
       query: ({key, changes}) => ({
         url: `/tasks/${encodeURIComponent(key)}`,
         method: 'PATCH',
         body: changes,
       }),
-      onQueryStarted: async ({key, changes: {completed}}, {dispatch, getState, queryFulfilled}) => {
+      onQueryStarted: async ({key, changes: {completed}}, {dispatch, queryFulfilled}) => {
         const update = (saved: Partial<Task>) => {
           dispatch(
             api.util.updateQueryData('listTasks', undefined, (tasks) => {
@@ -72,19 +71,14 @@ export const api = createApi({
             })
           );
         };
-        const before =
-          api.endpoints.listTasks
-            .select()(getState())
-            .data?.find((task) => task.key === key) ??
-          api.endpoints.getTask.select(key)(getState()).data;
         if (completed !== undefined) {
           update({completed});
         }
         try {
           update((await queryFulfilled).data);
         } catch (failure) {
-          if (completed !== undefined && before) {
-            update({completed: before.completed});
+          if (completed !== undefined) {
+            update({completed: !completed}); // it toggled what the screen showed
           }
           if (serverAnswered(failure)) {
             dispatch(
