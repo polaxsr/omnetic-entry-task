@@ -1,6 +1,6 @@
 import {fireEvent, screen, waitFor, within} from '@testing-library/react';
 import {answers, offline, problem, renderApp} from '../../test/cannedApi';
-import {call, loggedIn, report, server} from '../../test/tasks';
+import {call, loggedIn, report, server, task} from '../../test/tasks';
 
 const mockAnswer = jest.fn();
 jest.mock('../../api/baseQuery', () => ({
@@ -265,16 +265,14 @@ it('sends one update when a checkbox is clicked twice while the first is running
     })
   );
   renderApp('/', loggedIn);
-  const checkbox = await screen.findByRole('checkbox', {name: 'Complete Write the report'});
-
-  fireEvent.click(checkbox);
-  fireEvent.click(checkbox);
-
-  await waitFor(() =>
-    expect(mockAnswer.mock.calls.filter(([args]) => args.method === 'PATCH')).toHaveLength(1)
-  );
+  fireEvent.click(await screen.findByRole('checkbox', {name: 'Complete Write the report'}));
+  // The row has moved to Completed at once, so the second click finds it there.
+  const moved = await screen.findByRole('checkbox', {name: 'Mark Write the report as incomplete'});
+  fireEvent.click(moved);
   await new Promise((resolve) => setTimeout(resolve, 20));
+
   expect(mockAnswer.mock.calls.filter(([args]) => args.method === 'PATCH')).toHaveLength(1);
+  expect(screen.getByRole('checkbox', {name: 'Mark Write the report as incomplete'})).toHaveFocus();
 });
 
 describe('instant actions', () => {
@@ -342,6 +340,36 @@ describe('instant actions', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Internal Server Error');
     expect(screen.getByText('Write the report')).toBeInTheDocument();
+  });
+
+  it('undoes only the failed action, not another one that succeeded meanwhile', async () => {
+    const venue = task('ZEN00003', 'Book the venue');
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': {data: {items: [report, call, venue]}},
+        'PATCH /tasks/ZEN00001': new Promise((resolve) =>
+          setTimeout(() => resolve(problem(500, 'Internal Server Error')), 30)
+        ),
+        'PATCH /tasks/ZEN00003': {data: {...venue, completed: true}},
+        'DELETE /tasks/ZEN00002': {data: null},
+      })
+    );
+    const store = renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('checkbox', {name: 'Complete Write the report'}));
+    fireEvent.click(screen.getByRole('checkbox', {name: 'Complete Book the venue'}));
+    fireEvent.click(screen.getByRole('button', {name: 'Actions for ZEN00002'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+    await screen.findByRole('alert');
+
+    const listed = store.getState().api.queries['listTasks(undefined)']?.data as {
+      key: string;
+      completed: boolean;
+    }[];
+    expect(listed.map(({key, completed}) => [key, completed])).toEqual([
+      ['ZEN00001', false],
+      ['ZEN00003', true],
+    ]);
   });
 
   it('keeps the server’s answer without loading the list again', async () => {

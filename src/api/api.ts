@@ -39,8 +39,9 @@ export const api = createApi({
       query: (task) => ({url: '/tasks', method: 'POST', body: task}),
       invalidatesTags: [{type: 'Task', id: 'LIST'}],
     }),
-    // Complete and delete change the cache at once and undo on failure. No refetch afterwards:
-    // the answer is the saved task, and no other task changes.
+    // Complete and delete change the cache at once and undo on failure; an edit waits for the
+    // saved task. No refetch afterwards: no other task changes. Recipes change the draft, so an
+    // undo restores this one task only, not other actions that finished meanwhile.
     updateTask: build.mutation<Task, {key: string; changes: TaskUpdate}>({
       query: ({key, changes}) => ({
         url: `/tasks/${encodeURIComponent(key)}`,
@@ -50,13 +51,21 @@ export const api = createApi({
       onQueryStarted: async ({key, changes}, {dispatch, queryFulfilled}) => {
         const update = (saved: Partial<Task>) => [
           dispatch(
-            api.util.updateQueryData('listTasks', undefined, (tasks) =>
-              tasks.map((task) => (task.key === key ? {...task, ...saved} : task))
-            )
+            api.util.updateQueryData('listTasks', undefined, (tasks) => {
+              const found = tasks.find((task) => task.key === key);
+              if (found) {
+                Object.assign(found, saved);
+              }
+            })
           ),
-          dispatch(api.util.updateQueryData('getTask', key, (task) => ({...task, ...saved}))),
+          dispatch(
+            api.util.updateQueryData('getTask', key, (task) => {
+              Object.assign(task, saved);
+            })
+          ),
         ];
-        const patches = update(changes);
+        const patches =
+          changes.completed === undefined ? [] : update({completed: changes.completed});
         try {
           update((await queryFulfilled).data);
         } catch {
@@ -68,9 +77,12 @@ export const api = createApi({
       query: (key) => ({url: `/tasks/${encodeURIComponent(key)}`, method: 'DELETE'}),
       onQueryStarted: async (key, {dispatch, queryFulfilled}) => {
         const patch = dispatch(
-          api.util.updateQueryData('listTasks', undefined, (tasks) =>
-            tasks.filter((task) => task.key !== key)
-          )
+          api.util.updateQueryData('listTasks', undefined, (tasks) => {
+            const index = tasks.findIndex((task) => task.key === key);
+            if (index !== -1) {
+              tasks.splice(index, 1);
+            }
+          })
         );
         queryFulfilled.catch(patch.undo);
       },

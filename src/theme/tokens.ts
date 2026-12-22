@@ -108,10 +108,6 @@ export const zIndex = {
   menu: 5,
 } as const;
 
-/**
- * Not a CSS variable: media queries cannot read custom properties, so CSS Modules repeat this
- * value in `@media (max-width: 480px)`.
- */
 /** Durations for motion; a reduced-motion preference turns all motion off (GlobalStyles). */
 export const motion = {
   fast: '150ms',
@@ -120,6 +116,10 @@ export const motion = {
   pulse: '1.2s',
 } as const;
 
+/**
+ * Not a CSS variable: media queries cannot read custom properties, so CSS Modules repeat this
+ * value in `@media (max-width: 480px)`.
+ */
 export const breakpoints = {
   mobile: '480px',
 } as const;
