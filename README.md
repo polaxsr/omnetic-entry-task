@@ -66,7 +66,7 @@ In short:
 ## Checks
 
 ```sh
-npm test                                                   # Jest, 138 tests
+npm test                                                   # Jest, 140 tests
 npm run lint && npm run format:check && npm run typecheck  # static checks
 npm run backend:check   # PHP CS Fixer, PHPStan, PHPUnit (87 tests), in the api container
 npm run api:lint        # Redocly lint of the contract, generated types up to date

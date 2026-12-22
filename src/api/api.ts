@@ -1,4 +1,5 @@
 import {createApi} from '@reduxjs/toolkit/query/react';
+import {toApiError} from './apiError';
 import {createBaseQuery} from './baseQuery';
 import type {Credentials, Session, Task, TaskCreate, TaskList, TaskUpdate} from './types';
 
@@ -86,7 +87,7 @@ export const api = createApi({
       onQueryStarted: async (key, {dispatch, getState, queryFulfilled}) => {
         const tasks = api.endpoints.listTasks.select()(getState()).data ?? [];
         const index = tasks.findIndex((task) => task.key === key);
-        const next = tasks[index + 1]?.key;
+        const following = tasks.slice(index + 1).map((task) => task.key);
         dispatch(
           api.util.updateQueryData('listTasks', undefined, (draft) =>
             draft.filter((task) => task.key !== key)
@@ -94,17 +95,21 @@ export const api = createApi({
         );
         try {
           await queryFulfilled;
-        } catch {
-          // Back in front of the row that followed it, without the network that just failed.
+        } catch (failure) {
+          // Back in front of the first following row still listed, without the network that may
+          // just have failed. When the server answered (a 404: deleted elsewhere), ask it again.
           dispatch(
             api.util.updateQueryData('listTasks', undefined, (draft) => {
               if (index === -1 || draft.some((task) => task.key === key)) {
                 return;
               }
-              const at = draft.findIndex((task) => task.key === next);
+              const at = draft.findIndex((task) => following.includes(task.key));
               draft.splice(at === -1 ? draft.length : at, 0, tasks[index]);
             })
           );
+          if (toApiError((failure as {error?: unknown}).error)?.status != null) {
+            dispatch(api.util.invalidateTags([{type: 'Task', id: 'LIST'}]));
+          }
         }
       },
     }),

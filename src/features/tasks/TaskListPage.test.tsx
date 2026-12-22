@@ -470,6 +470,53 @@ describe('instant actions', () => {
     ).toEqual(['ZEN00001', 'ZEN00003', 'ZEN00002']);
   });
 
+  it('reloads the list when the server refuses a delete, so a task gone elsewhere goes', async () => {
+    let refused = false;
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': () => ({data: {items: refused ? [report] : [report, call]}}),
+        'DELETE /tasks/ZEN00002': () => {
+          refused = true;
+          return problem(404, 'Not Found', {detail: 'Task not found.'});
+        },
+      })
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('button', {name: 'Actions for ZEN00002'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Task not found.');
+    await waitFor(() => expect(screen.queryByText('Call the bank')).not.toBeInTheDocument());
+  });
+
+  it('keeps the order when two neighbours fail to delete, the first one first', async () => {
+    const venue = task('ZEN00003', 'Book the venue');
+    const later = (ms: number) => () =>
+      new Promise((resolve) => setTimeout(() => resolve(offline), ms));
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': {data: {items: [report, venue, task('ZEN00004', 'Pay the rent')]}},
+        'DELETE /tasks/ZEN00001': later(10),
+        'DELETE /tasks/ZEN00003': later(40),
+      })
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('button', {name: 'Actions for ZEN00001'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+    fireEvent.click(screen.getByRole('button', {name: 'Actions for ZEN00003'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+    await waitFor(() =>
+      expect(
+        [...document.querySelectorAll('[data-task-key]')].map((row) =>
+          row.getAttribute('data-task-key')
+        )
+      ).toEqual(['ZEN00001', 'ZEN00003', 'ZEN00004'])
+    );
+  });
+
   it('keeps the server’s answer without loading the list again', async () => {
     const saved = {...report, completed: true, updatedAt: '2026-12-16T10:00:00+00:00'};
     mockAnswer.mockImplementation(
