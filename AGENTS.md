@@ -49,6 +49,7 @@ and where you found it.
 - `docs/decisions/`: Architecture Decision Records (ADRs)
 - `.claude/`: Claude Code config: `settings.json` (permissions, hooks), `hooks/`, `agents/`
 - `.mcp.json`: MCP servers shared by the project
+- `.github/workflows/ci.yml`: CI, the quality gates below on every pull request
 - `evals/`: agent evals, checks that agents follow these rules (`docs/agent-evals.md`)
 
 ## Commands
@@ -107,6 +108,9 @@ API contract (must pass after any change to `docs/api/`):
 ```sh
 npm run api:lint
 ```
+
+CI (`.github/workflows/ci.yml`) runs all of these on every pull request. Do not merge with a red
+CI: fix it on the branch, never by skipping or weakening a check.
 
 ## Guardrails (hooks)
 
