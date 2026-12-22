@@ -441,6 +441,35 @@ describe('instant actions', () => {
     );
   });
 
+  it('brings a task back in place when deleting it fails offline', async () => {
+    const venue = task('ZEN00003', 'Book the venue');
+    let loaded = false;
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks': () => {
+          const answer = loaded ? offline : {data: {items: [report, venue, call]}};
+          loaded = true;
+          return answer;
+        },
+        'DELETE /tasks/ZEN00001': offline,
+      })
+    );
+    renderApp('/', loggedIn);
+
+    fireEvent.click(await screen.findByRole('button', {name: 'Actions for ZEN00001'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We can’t reach Zentask right now.');
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', {name: 'Complete Write the report'})).toHaveFocus()
+    );
+    expect(
+      [...document.querySelectorAll('[data-task-key]')].map((row) =>
+        row.getAttribute('data-task-key')
+      )
+    ).toEqual(['ZEN00001', 'ZEN00003', 'ZEN00002']);
+  });
+
   it('keeps the server’s answer without loading the list again', async () => {
     const saved = {...report, completed: true, updatedAt: '2026-12-16T10:00:00+00:00'};
     mockAnswer.mockImplementation(

@@ -48,7 +48,7 @@ export const api = createApi({
         method: 'PATCH',
         body: changes,
       }),
-      onQueryStarted: async ({key, changes: {completed}}, {dispatch, queryFulfilled}) => {
+      onQueryStarted: async ({key, changes: {completed}}, {dispatch, getState, queryFulfilled}) => {
         const update = (saved: Partial<Task>) => {
           dispatch(
             api.util.updateQueryData('listTasks', undefined, (tasks) => {
@@ -64,27 +64,48 @@ export const api = createApi({
             })
           );
         };
+        const before =
+          api.endpoints.listTasks
+            .select()(getState())
+            .data?.find((task) => task.key === key) ??
+          api.endpoints.getTask.select(key)(getState()).data;
         if (completed !== undefined) {
           update({completed});
         }
         try {
           update((await queryFulfilled).data);
         } catch {
-          if (completed !== undefined) {
-            update({completed: !completed}); // the checkbox only ever toggles
+          if (completed !== undefined && before) {
+            update({completed: before.completed});
           }
         }
       },
     }),
     deleteTask: build.mutation<void, string>({
       query: (key) => ({url: `/tasks/${encodeURIComponent(key)}`, method: 'DELETE'}),
-      onQueryStarted: async (key, {dispatch, queryFulfilled}) => {
+      onQueryStarted: async (key, {dispatch, getState, queryFulfilled}) => {
+        const tasks = api.endpoints.listTasks.select()(getState()).data ?? [];
+        const index = tasks.findIndex((task) => task.key === key);
+        const next = tasks[index + 1]?.key;
         dispatch(
-          api.util.updateQueryData('listTasks', undefined, (tasks) =>
-            tasks.filter((task) => task.key !== key)
+          api.util.updateQueryData('listTasks', undefined, (draft) =>
+            draft.filter((task) => task.key !== key)
           )
         );
-        queryFulfilled.catch(() => dispatch(api.util.invalidateTags([{type: 'Task', id: 'LIST'}])));
+        try {
+          await queryFulfilled;
+        } catch {
+          // Back in front of the row that followed it, without the network that just failed.
+          dispatch(
+            api.util.updateQueryData('listTasks', undefined, (draft) => {
+              if (index === -1 || draft.some((task) => task.key === key)) {
+                return;
+              }
+              const at = draft.findIndex((task) => task.key === next);
+              draft.splice(at === -1 ? draft.length : at, 0, tasks[index]);
+            })
+          );
+        }
       },
     }),
   }),
