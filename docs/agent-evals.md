@@ -88,8 +88,9 @@ What the answers showed beyond the checks:
 The evals are not in CI: every run costs money and takes minutes. To run them regularly, a
 workflow would:
 
-- trigger on `schedule` (say weekly) and `workflow_dispatch`, never on pull requests, so a
-  pull request from a fork cannot spend the key;
+- trigger on `schedule` (say weekly) and `workflow_dispatch`, never on `pull_request` or
+  `pull_request_target`: a run costs money, and a pull request could change the script that
+  holds the key;
 - install the `claude` CLI and `jq`, and authenticate with an `ANTHROPIC_API_KEY` repository
   secret, ideally a key with a spending limit set in the Console;
 - run `evals/run.sh` and upload `evals/results/` as an artifact, failing the job when a case

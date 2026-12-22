@@ -109,8 +109,8 @@ API contract (must pass after any change to `docs/api/`):
 npm run api:lint
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of these on every pull request. A red CI blocks the
-merge: fix it on the branch, never by skipping or weakening a check.
+CI (`.github/workflows/ci.yml`) runs all of these on every pull request. Do not merge with a red
+CI: fix it on the branch, never by skipping or weakening a check.
 
 ## Guardrails (hooks)
 
