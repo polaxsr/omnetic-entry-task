@@ -8,6 +8,7 @@ import {Card} from '../../components/Card';
 import {Checkbox} from '../../components/Checkbox';
 import {IconButton} from '../../components/IconButton';
 import {PageTitle} from '../../components/PageTitle';
+import {Skeleton} from '../../components/Skeleton';
 import {TaskLoadError} from './TaskLoadError';
 import {useTaskActions} from './useTaskActions';
 import styles from './Tasks.module.css';
@@ -33,7 +34,11 @@ export function TaskDetailPage() {
   );
 
   if (isLoading) {
-    return <p role="status">{t('tasks.loading')}</p>;
+    return (
+      <Card>
+        <Skeleton label={t('tasks.loading')} rows={1} />
+      </Card>
+    );
   }
   if (!task) {
     return <TaskLoadError error={error} retry={() => void refetch()} />;

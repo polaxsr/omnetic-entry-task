@@ -10,6 +10,14 @@ jest.mock('../../api/baseQuery', () => ({
 beforeEach(() => mockAnswer.mockReset());
 
 describe('task detail', () => {
+  it('shows a placeholder while the task loads', async () => {
+    mockAnswer.mockImplementation(answers({'GET /tasks/ZEN00001': new Promise(() => undefined)}));
+    renderApp('/tasks/ZEN00001', loggedIn);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading tasks…');
+    expect(document.querySelectorAll('[data-skeleton-row]').length).toBeGreaterThan(0);
+  });
+
   it('shows the task in full and its actions', async () => {
     mockAnswer.mockImplementation(answers({'GET /tasks/ZEN00001': {data: report}}));
     renderApp('/tasks/ZEN00001', loggedIn);

@@ -10,6 +10,7 @@ import {Card} from '../../components/Card';
 import {TextArea, TextField} from '../../components/Field';
 import {IconButton} from '../../components/IconButton';
 import {PageTitle} from '../../components/PageTitle';
+import {Skeleton} from '../../components/Skeleton';
 import {errorMessage} from '../../api/errorMessage';
 import {TaskLoadError} from './TaskLoadError';
 import styles from './Tasks.module.css';
@@ -26,7 +27,11 @@ export function TaskFormPage() {
   } = useGetTaskQuery(key ?? '', {skip: key === undefined});
 
   if (key !== undefined && isLoading) {
-    return <p role="status">{t('tasks.loading')}</p>;
+    return (
+      <Card>
+        <Skeleton label={t('tasks.loading')} rows={1} />
+      </Card>
+    );
   }
   if (key !== undefined && !task) {
     return <TaskLoadError error={error} retry={() => void refetch()} />;

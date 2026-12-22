@@ -90,6 +90,7 @@ export const sizes = {
   illustration: '150px',
   menuMinWidth: '150px',
   textareaMinHeight: '96px',
+  skeletonLine: '12px',
 } as const;
 
 export const borders = {
@@ -105,6 +106,14 @@ export const zIndex = {
   /** The Add task button pinned to the bottom of the screen on phones. */
   bottomBar: 4,
   menu: 5,
+} as const;
+
+/** Durations for motion; a reduced-motion preference turns all motion off (GlobalStyles). */
+export const motion = {
+  fast: '150ms',
+  base: '250ms',
+  /** One cycle of the loading placeholder's pulse. */
+  pulse: '1.2s',
 } as const;
 
 /**

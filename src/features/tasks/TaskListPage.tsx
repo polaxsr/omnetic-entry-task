@@ -7,6 +7,7 @@ import {Button} from '../../components/Button';
 import {Card} from '../../components/Card';
 import {EmptyState} from '../../components/EmptyState';
 import {PageTitle} from '../../components/PageTitle';
+import {Skeleton} from '../../components/Skeleton';
 import {useAppSelector} from '../../store/store';
 import {selectUser} from '../../store/authSlice';
 import {formatDate} from './format';
@@ -40,7 +41,7 @@ export function TaskListPage() {
     const row = (key: string) => list.current?.querySelector(`[data-task-key="${key}"]`);
     if ('deleted' in focusAfter) {
       if (tasks.some((task) => task.key === focusAfter.deleted)) {
-        return; // the list has not refetched yet
+        return; // the list does not show the change yet
       }
       const next = focusAfter.next === null ? null : row(focusAfter.next)?.querySelector('a');
       (next ?? addButton.current)?.focus();
@@ -57,9 +58,12 @@ export function TaskListPage() {
     setFocusAfter(null);
   }, [focusAfter, tasks]);
 
+  // The list changes before the server answers. Focus follows at once, and goes back to the
+  // row when the action fails (or was ignored) and the row returns.
   const setCompleted = async (key: string, completed: boolean) => {
-    if (await actions.setCompleted(key, completed)) {
-      setFocusAfter({key, completed});
+    setFocusAfter({key, completed});
+    if (!(await actions.setCompleted(key, completed))) {
+      setFocusAfter({key, completed: !completed});
     }
   };
 
@@ -67,9 +71,11 @@ export function TaskListPage() {
     const order = [...open, ...done];
     const index = order.findIndex((task) => task.key === key);
     const next = order[index + 1] ?? order[index - 1];
+    setFocusAfter({deleted: key, next: next?.key ?? null});
     if (await actions.remove(key)) {
       actions.forget(key);
-      setFocusAfter({deleted: key, next: next?.key ?? null});
+    } else {
+      setFocusAfter({key, completed: order[index].completed});
     }
   };
 
@@ -109,7 +115,7 @@ export function TaskListPage() {
 
       {actions.error && <Alert>{actions.error}</Alert>}
 
-      {isLoading && <p role="status">{t('tasks.loading')}</p>}
+      {isLoading && <Skeleton label={t('tasks.loading')} rows={3} />}
       {isError && (
         <Alert>
           {t('tasks.loadFailed')}{' '}
@@ -124,7 +130,10 @@ export function TaskListPage() {
           (open.length > 0 ? (
             section(t('tasks.todo'), open)
           ) : (
-            <EmptyState title={t('tasks.emptyTitle')} text={t('tasks.emptyText')} />
+            <EmptyState
+              title={t(done.length > 0 ? 'tasks.emptyTitle' : 'tasks.noneTitle')}
+              text={t(done.length > 0 ? 'tasks.emptyText' : 'tasks.noneText')}
+            />
           ))}
         {done.length > 0 && section(t('tasks.completed'), done)}
       </div>

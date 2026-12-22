@@ -25,6 +25,20 @@
   background: var(--colors-fill-white);
   color: var(--colors-text-white);
   pointer-events: none;
+  transition:
+    background-color var(--motion-fast) ease-out,
+    border-color var(--motion-fast) ease-out;
+}
+
+.box > * {
+  animation: check-in var(--motion-fast) ease-out;
+}
+
+@keyframes check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
 }
 
 .input:checked + .box {

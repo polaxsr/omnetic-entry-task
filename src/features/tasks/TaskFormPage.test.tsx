@@ -77,6 +77,27 @@ describe('task form', () => {
     );
   });
 
+  it('keeps the saved title on screen until the server accepts the edit', async () => {
+    mockAnswer.mockImplementation(
+      answers({
+        'GET /tasks/ZEN00001': {data: report},
+        'PATCH /tasks/ZEN00001': new Promise(() => undefined),
+      })
+    );
+    renderApp('/tasks/ZEN00001/edit', loggedIn);
+
+    await screen.findByLabelText('Task name');
+    type('Task name', 'Send the report');
+    fireEvent.click(screen.getByRole('button', {name: 'Save changes'}));
+    await waitFor(() =>
+      expect(mockAnswer.mock.calls.some(([args]) => args.method === 'PATCH')).toBe(true)
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('Write the report');
+  });
+
   it('shows the server’s rules at the fields', async () => {
     mockAnswer.mockImplementation(
       answers({

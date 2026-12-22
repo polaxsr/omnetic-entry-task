@@ -37,6 +37,8 @@
   "tasks.completed": "Completed",
   "tasks.emptyTitle": "You are amazing!",
   "tasks.emptyText": "There is no more task to do.",
+  "tasks.noneTitle": "No tasks yet",
+  "tasks.noneText": "Add your first task to get started.",
   "tasks.loading": "Loading tasks…",
   "tasks.loadFailed": "We couldn’t load your tasks.",
   "task.open": "{{title}}, {{key}}",

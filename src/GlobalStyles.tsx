@@ -82,6 +82,13 @@ const css = `
      font-size: 16px;
      height: 100%;
    }
+
+   @media (prefers-reduced-motion: reduce) {
+     *, ::before, ::after {
+       animation: none !important;
+       transition: none !important;
+     }
+   }
  `;
 
 export default function GlobalStyle() {

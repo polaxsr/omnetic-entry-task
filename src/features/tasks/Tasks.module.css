@@ -39,6 +39,15 @@
   align-items: flex-start;
   gap: var(--spacing-3);
   padding: var(--spacing-3) 0;
+  /* Also plays when a completed task moves to the other section, which mounts it anew. */
+  animation: row-in var(--motion-base) ease-out;
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--spacing-1)));
+  }
 }
 
 /* The checkbox and the menu sit above the link's row-wide click area. */
