@@ -1,0 +1,63 @@
+# The quality gates of AGENTS.md, on every pull request and on main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Redocly (api:lint) needs 22.13 or newer.
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run api:lint
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend/vendor
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+      # compose.yaml runs the container as ${UID}:${GID}; the runner's user must own what it
+      # writes into ./backend (vendor/, var/).
+      - name: Start the API and database
+        run: |
+          export UID GID="$(id -g)"
+          docker compose up -d --build
+      - name: Wait for the API
+        run: |
+          for attempt in $(seq 1 90); do
+            curl -fsS http://localhost:8080/api/health && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Backend gates (cs, PHPStan, PHPUnit)
+        run: |
+          export UID GID="$(id -g)"
+          npm run backend:check
+      - name: Container logs
+        if: failure()
+        run: docker compose logs
