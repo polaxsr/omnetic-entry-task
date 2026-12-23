@@ -60,3 +60,7 @@ CLAUDE.local.md
 
 # Agent eval runs (transcripts), see docs/agent-evals.md
 /evals/results/
+
+# Playwright output, see docs/testing.md
+/test-results/
+/playwright-report/

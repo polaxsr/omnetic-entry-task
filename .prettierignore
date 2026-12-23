@@ -56,3 +56,7 @@ src/api/schema.d.ts
 
 # Agent eval transcripts (git-ignored), see docs/agent-evals.md
 /evals/results/
+
+# Playwright output, see docs/testing.md
+/test-results/
+/playwright-report/
